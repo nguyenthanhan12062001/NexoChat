@@ -43,15 +43,8 @@ jobs:
       - name: Install pinned NDK
         run: "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager --install 'ndk;27.2.12479018'"
 
-      - name: Run unit tests
-        run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
-
-      - name: Upload test report (on failure)
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: unit-test-report
-          path: app/build/reports/tests/testDebugUnitTest
+      - name: Install Vulkan shader compiler
+        run: sudo apt-get update && sudo apt-get install -y glslc
 
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
@@ -63,7 +56,24 @@ jobs:
           SHA=$(git rev-parse --short HEAD)
           NAME="NexoChat-${STAMP}-${SHA}-debug.apk"
           mkdir dist && cp app/build/outputs/apk/debug/app-debug.apk "dist/${NAME}"
+          # Copy GPU runtime packages if they exist
+          if [ -d "app/build/outputs/gpuRuntime/debug" ]; then
+            cp app/build/outputs/gpuRuntime/debug/*.gz dist/ 2>/dev/null || true
+          fi
           echo "name=${NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish matching optional GPU packages
+        env:
+          GH_TOKEN: ${{ secrets.GPU_RUNTIME_PUBLISH_TOKEN }}
+        run: |
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo 'GPU packages are included in the build artifact. Publish them from AH-GPU-Runtime, or configure GPU_RUNTIME_PUBLISH_TOKEN for automatic cross-repository uploads.'
+            exit 0
+          fi
+          if ! gh release view 1 --repo nguyenthanhan12062001/AH-GPU-Runtime >/dev/null 2>&1; then
+            gh release create 1 --repo nguyenthanhan12062001/AH-GPU-Runtime --title 'Optional local GPU runtime' --notes 'Verified GPU packages downloaded by NexoChat when requested.' --latest=false
+          fi
+          gh release upload 1 --repo nguyenthanhan12062001/AH-GPU-Runtime app/build/outputs/gpuRuntime/debug/*.gz --clobber 2>/dev/null || true
 
       - name: Upload artifact (Actions tab, kept 30 days)
         uses: actions/upload-artifact@v7

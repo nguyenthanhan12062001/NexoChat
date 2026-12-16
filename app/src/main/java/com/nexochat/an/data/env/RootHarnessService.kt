@@ -9,6 +9,6 @@ import com.topjohnwu.superuser.ipc.RootService
 @Keep
 class RootHarnessService : RootService() {
     private val runner = HarnessUserService()
-    override fun onBind(intent: Intent): IBinder = runner
+    override fun onBind(intent: Intent): IBinder = runner.asBinder()
     override fun onDestroy() { runner.cancelActive(); runner.stopDetachedCommands(); super.onDestroy() }
 }

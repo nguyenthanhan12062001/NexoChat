@@ -257,6 +257,10 @@ class HarnessUserService() : IHarnessService.Stub() {
             if (child <= 1) continue
             val killBin = if (File("/system/bin/kill").exists()) "/system/bin/kill" else "kill"
             runCatching {
+                val k = Runtime.getRuntime().exec(arrayOf(killBin, "-9", "-$child"))
+                k.waitFor(200, TimeUnit.MILLISECONDS)
+            }
+            runCatching {
                 val k1 = Runtime.getRuntime().exec(arrayOf(killBin, "-9", "-$child"))
                 k1.waitFor(200, TimeUnit.MILLISECONDS)
             }
@@ -456,53 +460,41 @@ class HarnessUserService() : IHarnessService.Stub() {
         return buildString {
             append("exit=").append(exit).append('\n')
             append("timeout=").append(if (timedOut) 1 else 0).append('\n')
-            append(stdout)
-            if (stdout.isNotEmpty() && !stdout.endsWith("\n")) append('\n')
             append(STDERR_SEPARATOR).append('\n')
-            append(stderr)
+            append(stdout)
+            if (stderr.isNotEmpty()) {
+                append('\n').append(STDERR_SEPARATOR).append('\n')
+                append(stderr)
+            }
         }
     }
 
-    private fun gobble(stream: java.io.InputStream, into: StringBuffer, max: Int) {
-        try {
-            val buf = CharArray(4096)
-            stream.bufferedReader().use { reader ->
-                while (true) {
-                    val n = reader.read(buf)
-                    if (n <= 0) break
-                    synchronized(into) {
-                        if (into.length < max) {
-                            val toAppend = minOf(n, max - into.length)
-                            into.append(buf, 0, toAppend)
-                        }
-                    }
-                }
+    private fun gobble(input: java.io.InputStream, sb: StringBuffer, limit: Int) {
+        input.bufferedReader().use { reader ->
+            val buffer = CharArray(8192)
+            while (true) {
+                val count = reader.read(buffer)
+                if (count < 0) break
+                sb.append(buffer, 0, count)
+                if (sb.length > limit) break
             }
-        } catch (_: Exception) {
         }
     }
 
     private fun killGroup(pid: Int) {
+        // Kill the whole process group to ensure detached children are cleaned up
         runCatching { android.system.Os.kill(-pid, android.system.OsConstants.SIGKILL) }
         val killBin = if (File("/system/bin/kill").exists()) "/system/bin/kill" else "kill"
         runCatching {
             val k = Runtime.getRuntime().exec(arrayOf(killBin, "-9", "-$pid"))
-            k.waitFor(100, TimeUnit.MILLISECONDS)
-        }
-        val pkillBin = if (File("/system/bin/pkill").exists()) "/system/bin/pkill" else "pkill"
-        runCatching {
-            val pkillS = Runtime.getRuntime().exec(arrayOf(pkillBin, "-9", "-s", pid.toString()))
-            pkillS.waitFor(100, TimeUnit.MILLISECONDS)
+            k.waitFor(200, TimeUnit.MILLISECONDS)
         }
         runCatching {
-            val pkillP = Runtime.getRuntime().exec(arrayOf(pkillBin, "-9", "-P", pid.toString()))
-            pkillP.waitFor(100, TimeUnit.MILLISECONDS)
+            val k1 = Runtime.getRuntime().exec(arrayOf(killBin, "-9", "-$pid"))
+            k1.waitFor(200, TimeUnit.MILLISECONDS)
         }
+        runCatching { android.system.Os.kill(-pid, android.system.OsConstants.SIGKILL) }
         runCatching { android.system.Os.kill(pid, android.system.OsConstants.SIGKILL) }
-        runCatching {
-            val k = Runtime.getRuntime().exec(arrayOf(killBin, "-9", pid.toString()))
-            k.waitFor(100, TimeUnit.MILLISECONDS)
-        }
     }
 
     private fun cleanOrphanGroup(pid: Int) {

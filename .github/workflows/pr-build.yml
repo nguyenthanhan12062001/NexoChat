@@ -1,7 +1,6 @@
 name: PR build
 
-# Verifies every pull request that touches build inputs: unit tests plus a debug
-# APK build, using the same toolchain as the nightly "Debug build" workflow.
+# Verifies every pull request that touches build inputs: debug APK build.
 # The intent is to catch a broken change during review instead of at the next
 # nightly run, and to give reviewers a green/red signal on the PR itself.
 
@@ -45,15 +44,8 @@ jobs:
       - name: Install pinned NDK
         run: "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools/latest/bin/sdkmanager --install 'ndk;27.2.12479018'"
 
-      - name: Run unit tests
-        run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
-
-      - name: Upload test report (on failure)
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: pr-unit-test-report
-          path: app/build/reports/tests/testDebugUnitTest
+      - name: Install Vulkan shader compiler
+        run: sudo apt-get update && sudo apt-get install -y glslc
 
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace

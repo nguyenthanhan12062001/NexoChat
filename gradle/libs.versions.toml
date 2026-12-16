@@ -1,8 +1,9 @@
 [versions]
 agp = "9.3.1"
 kotlin = "2.4.10"
-ksp = "2.3.10"
+ksp = "2.3.11"
 composeBom = "2026.08.00"
+composeMaterialIcons = "1.7.0"
 material3 = "1.5.0-alpha26"
 coreKtx = "1.17.0"
 activityCompose = "1.12.4"
@@ -25,6 +26,17 @@ commonsNet = "3.13.0"
 xz = "1.12"
 shizuku = "13.1.5"
 soraEditor = "0.23.6"
+jsch = "2.28.7"
+materialKolor = "5.0.1"
+dhizuku = "2.6.0"
+libsu = "6.0.0"
+javascriptengine = "1.1.0"
+cel = "0.14.0"
+guava = "33.7.2-jre"
+appcompat = "1.6.1"
+bouncycastle = "1.85"
+conscrypt = "2.8.0"
+boringssl = "20250114"
 robolectric = "4.16.1"
 
 [libraries]
@@ -39,7 +51,7 @@ compose-ui-graphics = { module = "androidx.compose.ui:ui-graphics" }
 compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
 compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
 compose-material3 = { module = "androidx.compose.material3:material3", version.ref = "material3" }
-compose-material-icons-extended = { module = "androidx.compose.material:material-icons-extended" }
+compose-material-icons-extended = { module = "androidx.compose.material:material-icons-extended", version.ref = "composeMaterialIcons" }
 lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigation" }
@@ -64,6 +76,19 @@ xz = { module = "org.tukaani:xz", version.ref = "xz" }
 sora-editor = { module = "io.github.Rosemoe.sora-editor:editor", version.ref = "soraEditor" }
 shizuku-api = { module = "dev.rikka.shizuku:api", version.ref = "shizuku" }
 shizuku-provider = { module = "dev.rikka.shizuku:provider", version.ref = "shizuku" }
+jsch = { module = "com.github.mwiede:jsch", version.ref = "jsch" }
+materialkolor = { module = "com.materialkolor:material-kolor", version.ref = "materialKolor" }
+dhizuku-api = { module = "io.github.iamr0s:Dhizuku-API", version.ref = "dhizuku" }
+libsu-core = { module = "com.github.topjohnwu.libsu:core", version.ref = "libsu" }
+libsu-service = { module = "com.github.topjohnwu.libsu:service", version.ref = "libsu" }
+javascript-engine = { module = "androidx.javascriptengine:javascriptengine", version.ref = "javascriptengine" }
+cel = { module = "dev.cel:cel", version.ref = "cel" }
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
+appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
+bouncycastle-prov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
+bouncycastle-pkix = { module = "org.bouncycastle:bcpkix-jdk18on", version.ref = "bouncycastle" }
+conscrypt = { module = "org.conscrypt:conscrypt-android", version.ref = "conscrypt" }
+boringssl = { module = "io.github.vvb2060.ndk:boringssl", version.ref = "boringssl" }
 junit = { module = "junit:junit", version = "4.13.2" }
 androidx-test-runner = { module = "androidx.test:runner", version = "1.6.2" }
 androidx-test-core = { module = "androidx.test:core", version = "1.6.1" }
