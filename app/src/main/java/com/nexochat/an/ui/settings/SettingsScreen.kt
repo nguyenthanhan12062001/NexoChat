@@ -2209,11 +2209,19 @@ private fun AppearanceSection(container: AppContainer, settings: AppSettings, sc
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
             SettingsAnchor(R.string.settings_anchor_dynamic_color) {
                 ThemeColorSection(
-                    palette = settings.colorPalette, useWallpaper = settings.dynamicColor, themeMode = settings.themeMode,
+                    palette = settings.colorPalette,
+                    useWallpaper = settings.dynamicColor,
+                    themeMode = settings.themeMode,
                     onWallpaperChange = { scope.launch { container.settings.setDynamicColor(it) } },
                     onPaletteChange = { scope.launch { container.settings.setColorPalette(it) } },
                     presetActive = settings.activeCustomPaletteId == null && !settings.harnessCanvas.adaptColors,
+                    activePackId = settings.themePackId,
+                    onPackChange = { pack -> scope.launch { container.settings.setThemePack(pack.id, pack.legacyPalette) } },
                 )
+            }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            SparkleLevelSection(settings.sparkleLevel) { level ->
+                scope.launch { container.settings.setSparkleLevel(level) }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
             SettingsAnchor(R.string.theme_custom_title) {

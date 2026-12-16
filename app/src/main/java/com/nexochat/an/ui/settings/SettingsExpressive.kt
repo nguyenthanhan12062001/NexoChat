@@ -85,17 +85,17 @@ import com.nexochat.an.ui.theme.LocalStatusColors
  */
 
 /** Outer corner of a panel or group, and the small corner between two segments of one group. */
-internal val SettingsOuterCorner = 24.dp
-internal val SettingsInnerCorner = 6.dp
+internal val SettingsOuterCorner = 28.dp
+internal val SettingsInnerCorner = 8.dp
 internal val SettingsSegmentGap = 2.dp
 
 /** Rounder than the app scale, so stock cards, dialogs, sheets, menus and fields match the panels. */
 private val SettingsShapes = Shapes(
     extraSmall = RoundedCornerShape(12.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(32.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(22.dp),
+    large = RoundedCornerShape(28.dp),
+    extraLarge = RoundedCornerShape(36.dp),
 )
 
 /** The colour behind the panels, used to cut a gap between two rows of one panel. Unspecified when there is none. */

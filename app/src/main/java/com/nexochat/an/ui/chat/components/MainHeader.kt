@@ -501,12 +501,16 @@ private fun DesktopConversationHeader(
 private fun HeaderModelPicker(label: String, onPickModel: () -> Unit, modifier: Modifier = Modifier, scopeLabel: String? = null,
     compact: Boolean = false) {
     val uiContext = androidx.compose.ui.platform.LocalContext.current
+    val glass = LocalHarnessGlass.current.mode != HarnessGlassMode.OFF
+    val pillShape = RoundedCornerShape(50)
     Row(
-        modifier.then(if (compact) Modifier.widthIn(max = 136.dp).semantics { contentDescription = label } else Modifier)
-            .then(if (LocalHarnessGlass.current.mode != HarnessGlassMode.OFF)
-                Modifier.harnessGlassChrome(Color.Transparent, RoundedCornerShape(50)) else Modifier)
-            .clip(if (LocalHarnessGlass.current.mode != HarnessGlassMode.OFF) RoundedCornerShape(50) else RoundedCornerShape(10.dp)).clickable(onClick = onPickModel)
-            .heightIn(min = if (LocalHarnessGlass.current.mode != HarnessGlassMode.OFF) 40.dp else 36.dp).padding(horizontal = 6.dp, vertical = 2.dp),
+        modifier.then(if (compact) Modifier.widthIn(max = 144.dp).semantics { contentDescription = label } else Modifier)
+            .then(
+                if (glass) Modifier.harnessGlassChrome(Color.Transparent, pillShape)
+                else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f), pillShape),
+            )
+            .clip(pillShape).clickable(onClick = onPickModel)
+            .heightIn(min = if (glass) 40.dp else 36.dp).padding(horizontal = 10.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f, fill = false)) {

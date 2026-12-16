@@ -103,12 +103,17 @@ internal fun InlineActivityRow(
         else -> null
     }
     Column(modifier.fillMaxWidth()) {
+        val rowShape = RoundedCornerShape(14.dp)
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 40.dp).clip(RoundedCornerShape(12.dp))
+            Modifier.fillMaxWidth().heightIn(min = 40.dp).clip(rowShape)
+                .then(
+                    if (state == WorkState.Running) Modifier.themedSparkleBorder(rowShape, active = true, width = 1.25.dp)
+                    else Modifier,
+                )
                 .then(if (content != null) Modifier.clickable(role = Role.Button,
                     onClickLabel = context.getString(if (expanded) R.string.ui_collapse else R.string.ui_expand), onClick = onToggle) else Modifier)
                 .semantics { status?.let { stateDescription = it } }
-                .padding(horizontal = 6.dp, vertical = 6.dp),
+                .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {

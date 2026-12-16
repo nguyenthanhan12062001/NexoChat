@@ -8,6 +8,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -146,8 +147,19 @@ internal fun ChatEmptyState(
         repeat(4 + starters.size) { step = it + 1; delay(55) }
     }
     val imeVisible = WindowInsets.isImeVisible
+    val sparkleLevel = com.nexochat.an.ui.theme.LocalSparkleLevel.current
+    val activePack = com.nexochat.an.ui.theme.LocalThemePack.current
 
     BoxWithConstraints(modifier.fillMaxWidth().fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
+        if (sparkleLevel == com.nexochat.an.data.SparkleLevel.FULL &&
+            activePack.sparkle != null &&
+            activePack.sparkle.particles != com.nexochat.an.ui.theme.ParticleStyle.NONE
+        ) {
+            AmbientSparkleCanvas(
+                pack = activePack,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
         val viewport = maxHeight
         // Wide and short (tablet or desktop landscape): identity and starters sit side by side,
         // because stacked they are taller than the pane and the second card row gets clipped (#130).
@@ -378,11 +390,21 @@ private fun StarterCard(starter: ChatStarter, accent: StarterAccent, modifier: M
     val scale by animateFloatAsState(if (pressed) 0.95f else 1f, expressiveSpatialSpec(), label = "starterScale")
     val corner by animateDpAsState(if (pressed) 14.dp else 28.dp, expressiveSpatialSpec(), label = "starterCorner")
     val shape = RoundedCornerShape(corner.coerceAtLeast(0.dp))
+    val sparkleEnabled = com.nexochat.an.ui.theme.LocalSparkleLevel.current != com.nexochat.an.data.SparkleLevel.OFF &&
+        com.nexochat.an.ui.theme.LocalThemePack.current.sparkle != null
     Column(
         modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(shape)
             .harnessGlass(scheme.surfaceContainerHigh, shape)
+            .then(
+                if (sparkleEnabled) Modifier.themedSparkleBorder(
+                    shape = shape,
+                    active = false,
+                    width = 1.dp,
+                    alwaysShowGradient = true,
+                ) else Modifier,
+            )
             .clickable(interactionSource = interaction, indication = ripple(), role = Role.Button) {
                 haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                 onClick()
@@ -478,5 +500,58 @@ private fun SupportChip(icon: Painter, badge: Color, tint: Color?, label: String
         }
         Spacer(Modifier.width(8.dp))
         Text(label, style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun AmbientSparkleCanvas(
+    pack: com.nexochat.an.ui.theme.NexoThemePack,
+    modifier: Modifier = Modifier,
+) {
+    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "ambientSparkles")
+    val tick by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = tween(5200, easing = androidx.compose.animation.core.LinearEasing),
+            repeatMode = androidx.compose.animation.core.RepeatMode.Restart,
+        ),
+        label = "sparkleTick",
+    )
+    val palette = pack.gradient?.colors?.takeIf { it.isNotEmpty() } ?: listOf(pack.seed)
+    val style = pack.sparkle?.particles ?: com.nexochat.an.ui.theme.ParticleStyle.STARS
+    val seeds = remember {
+        listOf(
+            0.12f to 0.14f, 0.84f to 0.11f, 0.24f to 0.28f, 0.76f to 0.25f,
+            0.09f to 0.44f, 0.91f to 0.42f, 0.35f to 0.16f, 0.65f to 0.18f,
+            0.18f to 0.62f, 0.82f to 0.59f, 0.48f to 0.09f, 0.54f to 0.54f,
+        )
+    }
+    val starPath = remember { androidx.compose.ui.graphics.Path() }
+    androidx.compose.foundation.Canvas(modifier) {
+        seeds.forEachIndexed { idx, (fx, fy) ->
+            val phase = (tick + idx * 0.13f) % 1f
+            val pulse = kotlin.math.sin(phase * Math.PI).toFloat().coerceIn(0f, 1f)
+            val alpha = 0.16f + 0.34f * pulse
+            val color = palette[idx % palette.size].copy(alpha = alpha)
+            val cx = size.width * fx
+            val cy = size.height * fy - pulse * 10.dp.toPx()
+            val r = (3.dp + (idx % 3).dp).toPx() * (0.7f + 0.35f * pulse)
+            when (style) {
+                com.nexochat.an.ui.theme.ParticleStyle.DOTS -> {
+                    drawCircle(color, radius = r * 0.8f, center = androidx.compose.ui.geometry.Offset(cx, cy))
+                }
+                else -> {
+                    starPath.reset()
+                    starPath.moveTo(cx, cy - r * 1.4f)
+                    starPath.quadraticTo(cx, cy, cx + r * 1.4f, cy)
+                    starPath.quadraticTo(cx, cy, cx, cy + r * 1.4f)
+                    starPath.quadraticTo(cx, cy, cx - r * 1.4f, cy)
+                    starPath.quadraticTo(cx, cy, cx, cy - r * 1.4f)
+                    starPath.close()
+                    drawPath(starPath, color)
+                }
+            }
+        }
     }
 }

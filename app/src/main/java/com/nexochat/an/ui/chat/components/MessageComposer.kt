@@ -700,27 +700,38 @@ internal fun MessageComposer(
             expressiveSpatialSpec(), label = "composerInset")
         val pillCorner by animateDpAsState(if (glass || isGroqActive) 32.dp else if (expanded) 30.dp else 28.dp,
             expressiveSpatialSpec(), label = "composerCorner")
-        val elevation by animateDpAsState(if (expanded && !glass) 2.dp else 0.dp,
+        val elevation by animateDpAsState(if (expanded && !glass) 3.dp else 0.dp,
             expressiveSpatialSpec(), label = "composerElevation")
-        val outline by animateColorAsState(when {
+        val pillShape = RoundedCornerShape(pillCorner)
+        val idleOutline by animateColorAsState(when {
             glass -> if (expanded) scheme.primary.copy(alpha = .18f) else Color.Transparent
             isGroqActive -> Color.Transparent
             expanded -> scheme.primary.copy(alpha = .55f)
-            else -> scheme.outlineVariant.copy(alpha = .55f)
+            else -> Color.Transparent
         }, expressiveEffectsSpec(), label = "composerOutline")
         Column(modifier.fillMaxWidth().padding(horizontal = inset, vertical = 8.dp * com.nexochat.an.ui.theme.LocalChatLayout.current.density.scale)
             .testTag("message-composer")
-            .shadow(elevation, RoundedCornerShape(pillCorner), clip = false)
+            .shadow(elevation, pillShape, clip = false)
             .harnessGlassChrome(if (glass) Color.Transparent else if (isGroqActive) scheme.surfaceContainer else scheme.surfaceContainerHigh,
-                RoundedCornerShape(pillCorner), centerOpacityFloor = if (glass) .32f else 0f)
-            .border(1.dp, outline, RoundedCornerShape(pillCorner))) { recorderContent() }
+                pillShape, centerOpacityFloor = if (glass) .32f else 0f)
+            .themedSparkleBorder(
+                shape = pillShape,
+                active = (expanded || busy) && !isGroqActive,
+                width = 1.5.dp,
+                baseColor = idleOutline.takeIf { it != Color.Transparent },
+            )) { recorderContent() }
     } else {
+        val desktopShape = RoundedCornerShape(if (glass || isGroqActive) 28.dp else 22.dp)
         Column(modifier.fillMaxWidth()
             .padding(horizontal = if (desktopInput) 12.dp else 20.dp, vertical = if (desktopInput) 6.dp else 12.dp)
-            .harnessGlassChrome(if (glass) Color.Transparent else scheme.surfaceContainerHigh, RoundedCornerShape(if (glass || isGroqActive) 24.dp else 14.dp),
+            .harnessGlassChrome(if (glass) Color.Transparent else scheme.surfaceContainerHigh, desktopShape,
                 centerOpacityFloor = if (glass) .32f else 0f)
-            .border(1.dp, if (isGroqActive) Color.Transparent else if (focused) scheme.primary else scheme.outlineVariant,
-                RoundedCornerShape(if (isGroqActive) 24.dp else 14.dp))) { recorderContent() }
+            .themedSparkleBorder(
+                shape = desktopShape,
+                active = (focused || busy) && !isGroqActive,
+                width = 1.5.dp,
+                baseColor = if (isGroqActive) null else if (focused) scheme.primary else scheme.outlineVariant.copy(alpha = 0.4f),
+            )) { recorderContent() }
     }
 
 }

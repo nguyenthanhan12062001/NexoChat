@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import com.nexochat.an.data.HarnessCanvasSettings
@@ -53,12 +54,24 @@ internal fun HarnessCanvasBackdrop(
         screen?.background = combinedBackdrop
         onDispose { if (screen?.background === combinedBackdrop) screen?.background = null }
     }
-    Box(modifier.background(MaterialTheme.colorScheme.surface)) {
+    val pack = LocalThemePack.current
+    val surface = MaterialTheme.colorScheme.surface
+    val isAmoled = surface.luminance() < 0.01f
+    val isDark = surface.luminance() < 0.5f
+    val gradientWash = remember(pack.id, isDark, isAmoled) {
+        val colors = pack.gradient?.colors?.takeIf { it.size >= 2 && !isAmoled } ?: return@remember null
+        val alpha = if (isDark) 0.13f else 0.14f
+        androidx.compose.ui.graphics.Brush.linearGradient(colors.map { it.copy(alpha = alpha) })
+    }
+    Box(modifier.background(surface)) {
         Box(Modifier.matchParentSize().recordHarnessGlassScene(wallpaperBackdrop)) {
-        Crossfade(bitmap, modifier = Modifier.fillMaxSize(), animationSpec = defaultEffectsSpec(), label = "Harness Canvas") { image ->
-            if (image != null) Image(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
-                alpha = 1f - settings.dim.takeIf { it.isFinite() }.let { (it ?: .65f).coerceIn(0f, 1f) })
-        }
+            if (gradientWash != null && bitmap == null) {
+                Box(Modifier.fillMaxSize().background(gradientWash))
+            }
+            Crossfade(bitmap, modifier = Modifier.fillMaxSize(), animationSpec = defaultEffectsSpec(), label = "Harness Canvas") { image ->
+                if (image != null) Image(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
+                    alpha = 1f - settings.dim.takeIf { it.isFinite() }.let { (it ?: .65f).coerceIn(0f, 1f) })
+            }
         }
         CompositionLocalProvider(LocalHarnessCanvasVisible provides (visible && bitmap != null),
             LocalHarnessGlassBackdrop provides (combinedBackdrop ?: parentBackdrop)) { content() }

@@ -17,4 +17,21 @@
     <string name="theme_palette_forest">"Rừng"</string>
     <string name="theme_palette_teal">"Màu xanh mòng két"</string>
     <string name="theme_palette_slate">"Đá phiến"</string>
+    <string name="theme_pack_peach_candy">"Kẹo Đào"</string>
+    <string name="theme_pack_nexo_pastel">"Nexo Pastel"</string>
+    <string name="theme_pack_mint_soda">"Bạc Hà"</string>
+    <string name="theme_pack_sunshine_butter">"Nắng Mai"</string>
+    <string name="theme_pack_lavender_cloud">"Oải Hương"</string>
+    <string name="theme_pack_sky_cloud">"Mây Trời"</string>
+    <string name="theme_pack_matcha_milk">"Matcha Sữa"</string>
+    <string name="theme_pack_cotton_candy">"Kẹo Bông"</string>
+    <string name="theme_pack_aurora_glow">"Cực Quang"</string>
+    <string name="theme_pack_sunset_peach">"Hoàng Hôn"</string>
+    <string name="theme_pack_milk_tea">"Trà Sữa"</string>
+    <string name="theme_pack_starry_night">"Đêm Sao"</string>
+    <string name="theme_sparkle_title">"Hiệu ứng lấp lánh"</string>
+    <string name="theme_sparkle_hint">"Điều chỉnh viền chuyển màu, vệt sáng chạy và hạt lấp lánh nhẹ."</string>
+    <string name="theme_sparkle_off">"Tắt"</string>
+    <string name="theme_sparkle_subtle">"Nhẹ"</string>
+    <string name="theme_sparkle_full">"Đầy đủ"</string>
 </resources>

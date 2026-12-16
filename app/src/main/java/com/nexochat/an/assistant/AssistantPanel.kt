@@ -213,6 +213,8 @@ internal fun AssistantPanelRoot(
         customPalette = s.customPalettes.firstOrNull { it.id == s.activeCustomPaletteId }
             .takeUnless { s.dynamicColor || s.harnessCanvas.adaptColors },
         chatLayout = s.chatLayout,
+        themePackId = s.themePackId,
+        sparkleLevel = s.sparkleLevel,
     ) {
         val state by controller.state.collectAsStateWithLifecycle()
         val tts by container.tts.state.collectAsStateWithLifecycle()

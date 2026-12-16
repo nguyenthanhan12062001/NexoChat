@@ -82,7 +82,13 @@ internal fun UserBubble(
     val press = remember { MutableInteractionSource() }
     val uiContext = androidx.compose.ui.platform.LocalContext.current
     val scheme = MaterialTheme.colorScheme
-    val bubbleShape = RoundedCornerShape(18.dp, 18.dp, 5.dp, 18.dp)
+    val pack = com.nexochat.an.ui.theme.LocalThemePack.current
+    val sparkleLevel = com.nexochat.an.ui.theme.LocalSparkleLevel.current
+    val bubbleShape = RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp)
+    val bubbleTint = remember(pack.id, sparkleLevel) {
+        val colors = pack.gradient?.colors?.takeIf { it.size >= 2 && sparkleLevel != com.nexochat.an.data.SparkleLevel.OFF }
+        colors?.let { androidx.compose.ui.graphics.Brush.linearGradient(it.map { c -> c.copy(alpha = 0.16f) }) }
+    }
     val hasBubble = text.isNotBlank() || fileChips.isNotEmpty() || (images.isNotEmpty() && imageDir == null)
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
         val bubbleMaxWidth = minOf(560.dp, maxWidth * 0.88f)
@@ -100,8 +106,8 @@ internal fun UserBubble(
                 )
             }
             if (hasBubble) Surface(
-                color = scheme.surfaceContainerHigh,
-                contentColor = scheme.onSurface,
+                color = scheme.primaryContainer,
+                contentColor = scheme.onPrimaryContainer,
                 shape = bubbleShape,
                 modifier = Modifier.widthIn(max = bubbleMaxWidth).let { m ->
                     if (onLongPress != null) {
@@ -111,26 +117,28 @@ internal fun UserBubble(
                     } else m
                 },
             ) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.padding(horizontal = 15.dp, vertical = 10.dp),
-                ) {
-                    if (imageDir == null) images.forEach { img ->
-                        AttachmentChip(
-                            name = img.caption?.takeIf { it.isNotBlank() } ?: img.name,
-                            detail = uiContext.getString(R.string.ui_image),
-                            icon = Icons.Outlined.Image,
-                        )
-                    }
-                    fileChips.forEach { chip ->
-                        AttachmentChip(
-                            name = chip.name,
-                            detail = chip.sizeLabel,
-                            icon = Icons.Outlined.Description,
-                        )
-                    }
-                    if (text.isNotBlank()) {
-                        Text(text, style = MaterialTheme.typography.bodyLarge)
+                Box(if (bubbleTint != null) Modifier.background(bubbleTint) else Modifier) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
+                    ) {
+                        if (imageDir == null) images.forEach { img ->
+                            AttachmentChip(
+                                name = img.caption?.takeIf { it.isNotBlank() } ?: img.name,
+                                detail = uiContext.getString(R.string.ui_image),
+                                icon = Icons.Outlined.Image,
+                            )
+                        }
+                        fileChips.forEach { chip ->
+                            AttachmentChip(
+                                name = chip.name,
+                                detail = chip.sizeLabel,
+                                icon = Icons.Outlined.Description,
+                            )
+                        }
+                        if (text.isNotBlank()) {
+                            Text(text, style = MaterialTheme.typography.bodyLarge)
+                        }
                     }
                 }
             }
@@ -146,9 +154,8 @@ internal fun AttachmentChip(
 ) {
     val scheme = MaterialTheme.colorScheme
     Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = scheme.surfaceContainer,
-        border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.45f)),
+        shape = RoundedCornerShape(16.dp),
+        color = scheme.surface.copy(alpha = 0.72f),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,

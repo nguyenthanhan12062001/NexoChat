@@ -31,8 +31,10 @@ data class AppSettings(
     val subagentProviderId: String? = null,
     val subagentModel: String? = null,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val dynamicColor: Boolean = true,
-    val colorPalette: ThemePalette = ThemePalette.BLUE,
+    val dynamicColor: Boolean = false,
+    val colorPalette: ThemePalette = ThemePalette.ROSE,
+    val themePackId: String? = "peach_candy",
+    val sparkleLevel: SparkleLevel = SparkleLevel.SUBTLE,
     val customPalettes: List<CustomThemePalette> = emptyList(),
     /** Settings sections the user built for themselves, shown on the settings home. */
     val customSections: List<CustomSettingsSection> = emptyList(),
@@ -347,6 +349,8 @@ class SettingsRepository(private val context: Context) {
         val DEBUG_CONSOLE_PERSIST = booleanPreferencesKey("debug_console_persist")
         val DEBUG_CONSOLE_CONSENT = booleanPreferencesKey("debug_console_consent")
         val COLOR_PALETTE = stringPreferencesKey("color_palette")
+        val THEME_PACK_ID = stringPreferencesKey("theme_pack_id")
+        val SPARKLE_LEVEL = stringPreferencesKey("sparkle_level")
         val CUSTOM_PALETTES = stringPreferencesKey("custom_palettes")
         val CUSTOM_SECTIONS = stringPreferencesKey("custom_settings_sections")
         val ACTIVE_CUSTOM_PALETTE = stringPreferencesKey("active_custom_palette")
@@ -497,8 +501,10 @@ class SettingsRepository(private val context: Context) {
             themeMode = prefs[Keys.THEME_MODE]
                 ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
                 ?: ThemeMode.SYSTEM,
-            dynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: true,
+            dynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: false,
             colorPalette = ThemePalette.fromStored(prefs[Keys.COLOR_PALETTE]),
+            themePackId = prefs[Keys.THEME_PACK_ID] ?: if (Keys.COLOR_PALETTE in prefs) null else "peach_candy",
+            sparkleLevel = SparkleLevel.fromStored(prefs[Keys.SPARKLE_LEVEL]),
             customPalettes = runCatching { kotlinx.serialization.json.Json.decodeFromString<List<CustomThemePalette>>(prefs[Keys.CUSTOM_PALETTES] ?: "[]") }.getOrDefault(emptyList()),
             customSections = CustomSettingsSections.decode(prefs[Keys.CUSTOM_SECTIONS]),
             activeCustomPaletteId = prefs[Keys.ACTIVE_CUSTOM_PALETTE],
@@ -655,6 +661,8 @@ class SettingsRepository(private val context: Context) {
             p[Keys.THEME_MODE] = s.themeMode.name
             p[Keys.DYNAMIC_COLOR] = s.dynamicColor
             p[Keys.COLOR_PALETTE] = s.colorPalette.name
+            s.themePackId?.let { p[Keys.THEME_PACK_ID] = it } ?: p.remove(Keys.THEME_PACK_ID)
+            p[Keys.SPARKLE_LEVEL] = s.sparkleLevel.name
             p[Keys.CUSTOM_PALETTES] = kotlinx.serialization.json.Json.encodeToString(s.customPalettes)
             p[Keys.CUSTOM_SECTIONS] = CustomSettingsSections.encode(s.customSections)
             s.activeCustomPaletteId?.let { p[Keys.ACTIVE_CUSTOM_PALETTE] = it } ?: p.remove(Keys.ACTIVE_CUSTOM_PALETTE)
@@ -893,10 +901,25 @@ class SettingsRepository(private val context: Context) {
     suspend fun setColorPalette(palette: ThemePalette) {
         context.settingsStore.edit {
             it[Keys.COLOR_PALETTE] = palette.name
+            it.remove(Keys.THEME_PACK_ID)
             it[Keys.DYNAMIC_COLOR] = false
             it.remove(Keys.ACTIVE_CUSTOM_PALETTE)
             it[Keys.HARNESS_CANVAS] = kotlinx.serialization.json.Json.encodeToString(canvasFrom(it[Keys.HARNESS_CANVAS]).copy(adaptColors = false))
         }
+    }
+
+    suspend fun setThemePack(packId: String, legacyPalette: ThemePalette) {
+        context.settingsStore.edit {
+            it[Keys.THEME_PACK_ID] = packId
+            it[Keys.COLOR_PALETTE] = legacyPalette.name
+            it[Keys.DYNAMIC_COLOR] = false
+            it.remove(Keys.ACTIVE_CUSTOM_PALETTE)
+            it[Keys.HARNESS_CANVAS] = kotlinx.serialization.json.Json.encodeToString(canvasFrom(it[Keys.HARNESS_CANVAS]).copy(adaptColors = false))
+        }
+    }
+
+    suspend fun setSparkleLevel(level: SparkleLevel) {
+        context.settingsStore.edit { it[Keys.SPARKLE_LEVEL] = level.name }
     }
 
     private fun canvasFrom(raw: String?) = runCatching {

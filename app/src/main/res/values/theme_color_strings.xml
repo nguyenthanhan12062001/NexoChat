@@ -16,4 +16,21 @@
     <string name="theme_palette_forest">Forest</string>
     <string name="theme_palette_teal">Teal</string>
     <string name="theme_palette_slate">Slate</string>
+    <string name="theme_pack_peach_candy">Peach Candy</string>
+    <string name="theme_pack_nexo_pastel">Nexo Pastel</string>
+    <string name="theme_pack_mint_soda">Mint Soda</string>
+    <string name="theme_pack_sunshine_butter">Sunshine</string>
+    <string name="theme_pack_lavender_cloud">Lavender</string>
+    <string name="theme_pack_sky_cloud">Sky Cloud</string>
+    <string name="theme_pack_matcha_milk">Matcha Milk</string>
+    <string name="theme_pack_cotton_candy">Cotton Candy</string>
+    <string name="theme_pack_aurora_glow">Aurora</string>
+    <string name="theme_pack_sunset_peach">Sunset</string>
+    <string name="theme_pack_milk_tea">Milk Tea</string>
+    <string name="theme_pack_starry_night">Starry Night</string>
+    <string name="theme_sparkle_title">Sparkle &amp; border glow</string>
+    <string name="theme_sparkle_hint">Controls gradient outlines, running light arcs, and gentle ambient sparkles.</string>
+    <string name="theme_sparkle_off">Off</string>
+    <string name="theme_sparkle_subtle">Subtle</string>
+    <string name="theme_sparkle_full">Full</string>
 </resources>

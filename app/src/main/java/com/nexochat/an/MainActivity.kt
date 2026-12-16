@@ -112,6 +112,8 @@ class MainActivity : AppCompatActivity() {
                 motionBlurEnabled = currentSettings.motionBlurEnabled,
                 motionBlurIntensity = currentSettings.motionBlurIntensity,
                 chatLayout = currentSettings.chatLayout,
+                themePackId = currentSettings.themePackId,
+                sparkleLevel = currentSettings.sparkleLevel,
             ) {
                 // Biometric lock prompt on start / when enabled.
                 LaunchedEffect(currentSettings.biometricLockEnabled) {
