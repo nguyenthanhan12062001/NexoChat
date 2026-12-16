@@ -2012,7 +2012,6 @@ class ChatViewModel(
                 if (replacement != null) {
                     check(targetSession != null && targetSession == sessionId) { c.appContext.getString(R.string.ui_the_active_chat_changed) }
                 }
-                val localLimits: Nothing? = null
                 val sid = c.runManager.startRun(
                     sessionId = boundSession,
                     text = payload,
@@ -2021,8 +2020,8 @@ class ChatViewModel(
                     apiKey = apiKey,
                     permissionMode = s0.permissionMode,
                     mode = if (s0.conversation.isChat) AgentMode.ACT else s0.mode,
-                    maxOutputTokens = localLimits?.output ?: s0.maxOutputTokens,
-                    maxContextTokens = localLimits?.context ?: s0.maxContextTokens,
+                    maxOutputTokens = s0.maxOutputTokens,
+                    maxContextTokens = s0.maxContextTokens,
                     thinking = s0.thinkingLevel,
                     maxIterations = s0.maxIterations,
                     workspaceOverride = runWorkspace,

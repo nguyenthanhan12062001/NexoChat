@@ -27,7 +27,7 @@ internal enum class SettingsPage(
 ) {
     LEARN(
         R.string.learn_title, R.string.learn_description, R.string.learn_group,
-        "learn tutorial guide help study getting started how to android harness features instructions",
+        "learn tutorial guide help study getting started how to nexo chat features instructions",
     ),
     ASSISTANT(
         R.string.assistant_settings_title,
@@ -102,6 +102,7 @@ internal enum class SettingsPage(
         R.string.settings_page_local_models_desc,
         R.string.settings_group_ai_models,
         "offline hugging face gguf safetensors llama ram memory storage cpu download uninstall context input output vision images threads",
+        onHome = false,
     ),
     PLUGINS(
         R.string.pm_title, R.string.pm_description, R.string.settings_group_coding,

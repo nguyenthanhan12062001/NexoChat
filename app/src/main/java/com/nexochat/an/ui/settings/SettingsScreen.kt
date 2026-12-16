@@ -555,7 +555,7 @@ private fun SettingsScreenContent(
                                 onSubagentsEnabled = { scope.launch { container.settings.setSubagentsEnabled(it) } },
                             )
                         }
-                        SettingsPage.LOCAL_MODELS -> LocalModelsSection(container, scrollContent = true)
+                        SettingsPage.LOCAL_MODELS -> SettingsPageIntro(page)
                         SettingsPage.PLUGINS -> PluginManagerSection(container)
                         SettingsPage.CONFIGURATION -> ConfigurationSection(container)
                         SettingsPage.AGENT -> AgentSection(container, settings, scope)
@@ -2862,7 +2862,7 @@ private fun AboutSection(container: AppContainer) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             HarnessMark(size = 58.dp)
-            Text("AndroidHarness", style = MaterialTheme.typography.titleLarge)
+            Text("Nexo Chat", style = MaterialTheme.typography.titleLarge)
             Text(
                 uiContext.getString(R.string.ui_a_coding_agent_that_lives_on_your),
                 style = MaterialTheme.typography.bodyMedium,

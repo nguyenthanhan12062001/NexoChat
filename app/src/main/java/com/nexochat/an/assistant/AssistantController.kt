@@ -439,7 +439,7 @@ internal class AssistantController(private val context: Context, private val c: 
             sessionId = sid, text = payload, imageRefs = images, config = config, apiKey = apiKey,
             permissionMode = prefs.permissionMode, mode = AgentMode.ACT,
             maxOutputTokens = prefs.maxOutputTokens,
-            maxContextTokens = local?.context ?: prefs.maxContextTokens,
+            maxContextTokens = prefs.maxContextTokens,
             thinking = c.settings.settings.first().assistantThinking, maxIterations = prefs.maxIterations,
             workspaceOverride = c.workspace.forSession(sid), notifyOnFinish = false,
             replacementMessageId = replacement?.id,

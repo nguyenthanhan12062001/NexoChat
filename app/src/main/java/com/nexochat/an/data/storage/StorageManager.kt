@@ -87,7 +87,7 @@ class StorageManager(private val container: AppContainer) {
             userSkillNames = skills.filter { it.source == SkillSource.USER }.associate { it.relativeDir to it.name },
             bundledSkills = skills.filter { it.source == SkillSource.BUNDLED }.map { it.name },
             modelRoot = managed(File(context.noBackupFilesDir, "local-models")),
-            models = container.localModels.models.value.associate { it.id to it.title },
+            models = emptyMap(),
             gpuRuntime = managed(File(context.noBackupFilesDir, "gpu-runtime")),
             workspaces = workspaces,
             repositoriesRoot = managed(File(context.filesDir, "github-projects")),
@@ -208,18 +208,9 @@ class StorageManager(private val container: AppContainer) {
     }
 
     private suspend fun cleanModel(item: StorageItem, guard: StorageGuard) {
-        val models = container.localModels
         val root = managed(File(context.noBackupFilesDir, "local-models"))
-        val ids = models.models.value.map { it.id }
-        val (grouped, leftovers) = StorageInventoryRules.groupModelFiles(root.list()?.toList().orEmpty(), ids)
-        when (item.role) {
-            StorageRole.MODEL -> models.remove(item.key)
-            StorageRole.MODEL_PARTIAL -> {
-                models.cancelDownload(item.key)
-                grouped[item.key]?.partial.orEmpty().forEach { StorageDelete.tree(File(root, it), guard) }
-            }
-            else -> leftovers.forEach { StorageDelete.tree(File(root, it), guard) }
-        }
+        val (_, leftovers) = StorageInventoryRules.groupModelFiles(root.list()?.toList().orEmpty(), emptyList())
+        leftovers.forEach { StorageDelete.tree(File(root, it), guard) }
     }
 
     /**

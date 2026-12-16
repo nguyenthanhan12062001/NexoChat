@@ -300,7 +300,7 @@ class ShizukuManager(
 
     /** Explicitly copied connection report, separate from the general report that excludes raw errors. */
     fun connectionReport(): String = buildString {
-        appendLine("AndroidHarness privileged connection")
+        appendLine("Nexo Chat privileged connection")
         appendLine("Manager detected: $providerLabel")
         appendLine("Transport: $transportLabel")
         appendLine("App: ${com.nexochat.an.BuildConfig.VERSION_NAME} (${com.nexochat.an.BuildConfig.VERSION_CODE})")

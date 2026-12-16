@@ -47,7 +47,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-private const val WORDMARK = "Android Harness"
+private const val WORDMARK = "Nexo Chat"
 
 /** Material's emphasized decelerate curve: quick start, long soft landing. */
 private val Emphasized = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)

@@ -266,7 +266,6 @@ class ProviderRepository(
     private suspend fun updateConnection(config: ProviderConfig, saveKeys: () -> Unit) {
         automaticCatalogChecks.keys.removeIf { it.id == config.id }
         if (com.nexochat.an.chatgpt.ChatGptProtocol.isProvider(config.id)) return
-        if (com.nexochat.an.local.LocalModelCatalog.isLocal(config.id)) return
         if (config.id == HarnessProvider.ID) {
             val custom = customModels(HarnessProvider.ID).map { it.id }.toSet()
             save(current().map { if (it.id == config.id) HarnessProvider.config.copy(model = HarnessProvider.sanitize(config.model, custom)) else it })

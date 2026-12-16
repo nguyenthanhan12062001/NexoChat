@@ -1,0 +1,6 @@
+{
+  "name": "Nexo Chat",
+  "description": "Nexo Chat: AI chat and assistant with multi-provider support, tools, and workspaces.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
