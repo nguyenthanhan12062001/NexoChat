@@ -209,7 +209,6 @@ interface IHarnessService : android.os.IInterface {
                 val data = android.os.Parcel.obtain()
                 val reply = android.os.Parcel.obtain()
                 return try {
-                    data.queryLocalInterface(DESCRIPTOR)
                     data.writeInterfaceToken(DESCRIPTOR)
                     data.writeString(path)
                     data.writeString(expectedHash)

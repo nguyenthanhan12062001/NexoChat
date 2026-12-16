@@ -2848,12 +2848,8 @@ private val INSPIRED_BY = listOf(
 @Composable
 private fun AboutSection(container: AppContainer) {
     val uiContext = androidx.compose.ui.platform.LocalContext.current
-    val context = LocalContext.current
     val scheme = MaterialTheme.colorScheme
     val version = remember(container) { appVersionLabel(container.appContext) }
-    val open: (String) -> Unit = { url ->
-        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-    }
 
     SettingsPanel(Modifier.fillMaxWidth()) {
         Column(
@@ -2877,81 +2873,6 @@ private fun AboutSection(container: AppContainer) {
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
                 )
             }
-        }
-    }
-
-    SettingsHeader(uiContext.getString(R.string.ui_made_by))
-    SettingsPanel(Modifier.fillMaxWidth()) {
-        SettingsRow(
-            leading = { GitHubMark() },
-            title = "Sanuu",
-            subtitle = "github.com/Sanuu7",
-            onClick = { open(AUTHOR_URL) },
-            divider = true,
-            trailing = { ExternalLinkIcon() },
-        )
-        SettingsRow(
-            leading = {
-                Icon(Icons.Rounded.Code, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
-            },
-            title = stringResource(R.string.settings_about_source),
-            subtitle = "github.com/Sanuu7/AndroidHarness",
-            onClick = { open(REPO_URL) },
-            trailing = { ExternalLinkIcon() },
-        )
-    }
-
-    SettingsHeader(uiContext.getString(R.string.settings_search_license_title))
-    SettingsPanel(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.Description, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(10.dp))
-                Text(stringResource(R.string.settings_about_license), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                Surface(color = scheme.primaryContainer, shape = CircleShape) {
-                    Text(
-                        uiContext.getString(R.string.ui_open_source),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = scheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                    )
-                }
-            }
-            Text(
-                uiContext.getString(R.string.ui_use_it_change_it_ship_it_even) +
-                    uiContext.getString(R.string.ui_copyright_notice_and_the_license_text_travel),
-                style = MaterialTheme.typography.bodySmall,
-                color = scheme.onSurfaceVariant,
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.clickable { open(LICENSE_URL) }.padding(vertical = 4.dp),
-            ) {
-                Text(stringResource(R.string.settings_about_read_license), style = MaterialTheme.typography.labelLarge, color = scheme.primary)
-                Spacer(Modifier.width(6.dp))
-                Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(16.dp))
-            }
-        }
-    }
-
-    SettingsHeader(uiContext.getString(R.string.settings_search_credits_title))
-    SettingsPanel(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-            Text(
-                uiContext.getString(R.string.ui_androidharness_is_built_on_open_source_work),
-                style = MaterialTheme.typography.bodySmall,
-                color = scheme.onSurfaceVariant,
-            )
-        }
-        CreditsGroup(uiContext.getString(R.string.ui_built_with), BUILT_WITH, open)
-        CreditsGroup(uiContext.getString(R.string.ui_inspired_by), INSPIRED_BY, open)
-        HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.4f))
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-            Text(
-                uiContext.getString(R.string.ui_every_project_keeps_its_own_license_androidharness),
-                style = MaterialTheme.typography.bodySmall,
-                color = scheme.onSurfaceVariant,
-            )
         }
     }
 }
