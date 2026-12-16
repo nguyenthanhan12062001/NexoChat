@@ -1,29 +1,23 @@
 package com.nexochat.an.ui.common
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.nexochat.an.ui.theme.LocalHarnessGlass
+import com.nexochat.an.R
 
 /**
- * The Harness brand mark: an AH monogram. The A's right leg is also the H's left
- * leg, and one strap crosses both letters.
- *
- * Geometry mirrors `res/drawable/ic_launcher_monochrome.xml` (the launcher icon)
- * scaled to a 24dp viewport, so the in-app identity and the home-screen icon match.
- * Filled, not stroked, it stays crisp at 14dp and holds up at 56dp.
+ * Monochrome cute Nexo Chat bubble + sparkle mark scaled to a 24dp viewport.
  */
 val PromptMark: ImageVector = ImageVector.Builder(
     name = "PromptMark",
@@ -33,58 +27,56 @@ val PromptMark: ImageVector = ImageVector.Builder(
     viewportHeight = 24f,
 ).apply {
     path(fill = SolidColor(Color.Black)) {
-        // A diagonal and shared stem
-        moveTo(2f, 20.36f)
-        lineTo(5.6f, 20.36f)
-        lineTo(10.69f, 10.99f)
-        lineTo(10.69f, 20.36f)
-        lineTo(13.97f, 20.36f)
-        lineTo(13.97f, 3.64f)
-        lineTo(10.69f, 3.64f)
+        // Upper smiling bubble arch
+        moveTo(2.4f, 11.2f)
+        curveTo(4.2f, 5.2f, 8.2f, 3.4f, 12f, 3.4f)
+        curveTo(15.8f, 3.4f, 19.8f, 5.2f, 21.6f, 11.2f)
+        lineTo(18.8f, 11.2f)
+        curveTo(17.4f, 7.2f, 14.6f, 6.1f, 12f, 6.1f)
+        curveTo(9.4f, 6.1f, 6.6f, 7.2f, 5.2f, 11.2f)
         close()
     }
     path(fill = SolidColor(Color.Black)) {
-        // H right leg
-        moveTo(18.72f, 3.64f)
-        lineTo(22f, 3.64f)
-        lineTo(22f, 20.36f)
-        lineTo(18.72f, 20.36f)
+        // Lower bubble smile with cute chat tail
+        moveTo(21.6f, 12.8f)
+        curveTo(19.8f, 18.8f, 15.8f, 20.6f, 12f, 20.6f)
+        curveTo(9.6f, 20.6f, 7.4f, 19.8f, 5.8f, 18.3f)
+        lineTo(2.3f, 20.2f)
+        lineTo(3.4f, 16.0f)
+        curveTo(2.9f, 15.0f, 2.6f, 14.0f, 2.4f, 12.8f)
+        lineTo(5.2f, 12.8f)
+        curveTo(6.6f, 16.8f, 9.4f, 17.9f, 12f, 17.9f)
+        curveTo(14.6f, 17.9f, 17.4f, 16.8f, 18.8f, 12.8f)
         close()
     }
     path(fill = SolidColor(Color.Black)) {
-        // strap
-        moveTo(4.55f, 15.44f)
-        lineTo(5.92f, 12.82f)
-        lineTo(22f, 12.82f)
-        lineTo(22f, 15.44f)
+        // Central sparkle
+        moveTo(12f, 7.7f)
+        lineTo(13.0f, 11.0f)
+        lineTo(16.3f, 12f)
+        lineTo(13.0f, 13.0f)
+        lineTo(12f, 16.3f)
+        lineTo(11.0f, 13.0f)
+        lineTo(7.7f, 12f)
+        lineTo(11.0f, 11.0f)
         close()
     }
 }.build()
 
 /**
- * Brand tile: the AH monogram on a near-black (light theme) / near-white (dark
- * theme) rounded square. Deliberately monochrome, the dynamic accent is reserved
- * for actions, not logos.
+ * Brand tile displaying the cheerful Nexo Chat mascot logo inside a rounded squircle.
  */
 @Composable
 fun HarnessMark(
     size: Dp,
     modifier: Modifier = Modifier,
 ) {
-    // Harness Glass clears the surface role, so the glyph falls back to the glass base color.
-    val ink = MaterialTheme.colorScheme.surface.takeIf { it.alpha > 0f } ?: LocalHarnessGlass.current.surface
-    Surface(
-        color = MaterialTheme.colorScheme.onSurface,
-        contentColor = ink,
-        shape = RoundedCornerShape(size * 0.28f),
-        modifier = modifier.size(size),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                PromptMark,
-                contentDescription = null,
-                modifier = Modifier.size(size * 0.7f),
-            )
-        }
-    }
+    Image(
+        painter = painterResource(R.drawable.img_nexo_logo),
+        contentDescription = null,
+        contentScale = ContentScale.Crop,
+        modifier = modifier
+            .size(size)
+            .clip(RoundedCornerShape(size * 0.28f)),
+    )
 }

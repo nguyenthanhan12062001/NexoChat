@@ -179,10 +179,42 @@ private class Slot(val from: FloatArray, val to: FloatArray) {
     }
 }
 
-// The monogram, same geometry as HarnessMark's PromptMark (24 unit viewport).
-private val A_STEM = floatArrayOf(2f, 20.36f, 5.6f, 20.36f, 10.69f, 10.99f, 10.69f, 20.36f, 13.97f, 20.36f, 13.97f, 3.64f, 10.69f, 3.64f)
-private val H_LEG = floatArrayOf(18.72f, 3.64f, 22f, 3.64f, 22f, 20.36f, 18.72f, 20.36f)
-private val STRAP = floatArrayOf(4.55f, 15.44f, 5.92f, 12.82f, 22f, 12.82f, 22f, 15.44f)
+// Cute Nexo Chat bubble + sparkle emblem (24 unit viewport).
+private val BUBBLE_TOP: FloatArray = run {
+    val steps = 10
+    val out = ArrayList<Float>((steps + 1) * 4)
+    for (i in 0..steps) {
+        val x = 2.4f + 19.2f * i / steps
+        val bow = sin(PI.toFloat() * i / steps)
+        out += x; out += 11.2f - 7.8f * bow
+    }
+    for (i in steps downTo 0) {
+        val x = 2.4f + 19.2f * i / steps
+        val bow = sin(PI.toFloat() * i / steps)
+        out += x; out += 11.2f - 5.1f * bow
+    }
+    out.toFloatArray()
+}
+private val BUBBLE_BOTTOM: FloatArray = run {
+    val steps = 10
+    val out = ArrayList<Float>((steps + 1) * 4 + 2)
+    for (i in 0..steps) {
+        val x = 2.4f + 19.2f * i / steps
+        val bow = sin(PI.toFloat() * i / steps)
+        if (i == 1) {
+            out += 2.3f; out += 20.2f
+        } else {
+            out += x; out += 12.8f + 7.8f * bow
+        }
+    }
+    for (i in steps downTo 0) {
+        val x = 2.4f + 19.2f * i / steps
+        val bow = sin(PI.toFloat() * i / steps)
+        out += x; out += 12.8f + 5.1f * bow
+    }
+    out.toFloatArray()
+}
+private val BUBBLE_SPARKLE = sparkle(12f, 12f, 4.3f, 1.45f)
 
 // "</>"
 private val LESS = floatArrayOf(1f, 12f, 6f, 5.5f, 8.2f, 7.3f, 4.4f, 12f, 8.2f, 16.7f, 6f, 18.5f)
@@ -190,7 +222,7 @@ private val GREATER = floatArrayOf(23f, 12f, 18f, 18.5f, 15.8f, 16.7f, 19.6f, 12
 private val SLASH = floatArrayOf(13f, 4.5f, 15f, 4.5f, 11f, 19.5f, 9f, 19.5f)
 
 private fun outline(shape: LogoShape): List<FloatArray> = when (shape) {
-    LogoShape.Monogram -> listOf(A_STEM, H_LEG, STRAP)
+    LogoShape.Monogram -> listOf(BUBBLE_TOP, BUBBLE_BOTTOM, BUBBLE_SPARKLE)
     LogoShape.Code -> listOf(LESS, GREATER, SLASH)
     LogoShape.Sparkles -> listOf(
         sparkle(9.5f, 13.5f, 8.5f, 2.2f),
