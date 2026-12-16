@@ -289,20 +289,32 @@ internal fun MessageComposer(
         label = "composerRing",
     )
 
+    val scheme = MaterialTheme.colorScheme
+    val pack = com.nexochat.an.ui.theme.LocalThemePack.current
+    val sparkleLevel = com.nexochat.an.ui.theme.LocalSparkleLevel.current
+    val activeButtonBrush = remember(pack.id, sparkleLevel, scheme.primary) {
+        val cols = pack.gradient?.colors?.takeIf { it.size >= 2 && sparkleLevel != com.nexochat.an.data.SparkleLevel.OFF }
+        cols?.let { list ->
+            androidx.compose.ui.graphics.Brush.linearGradient(
+                list.map { c -> androidx.compose.ui.graphics.lerp(scheme.primary, c, 0.45f) }
+            )
+        }
+    }
+
     val buttonColor by animateColorAsState(
         targetValue = when {
-            showStopOnly -> MaterialTheme.colorScheme.error
-            canSend || isGroqLocked -> MaterialTheme.colorScheme.primary
-            else -> MaterialTheme.colorScheme.surfaceContainerHighest
+            showStopOnly -> scheme.error
+            canSend || isGroqLocked -> scheme.primary
+            else -> scheme.surfaceContainerHighest
         },
         animationSpec = expressiveEffectsSpec(),
         label = "sendColor",
     )
     val iconColor by animateColorAsState(
         targetValue = when {
-            showStopOnly -> MaterialTheme.colorScheme.onError
-            canSend || isGroqLocked -> MaterialTheme.colorScheme.onPrimary
-            else -> MaterialTheme.colorScheme.onSurfaceVariant
+            showStopOnly -> scheme.onError
+            canSend || isGroqLocked -> scheme.onPrimary
+            else -> scheme.onSurfaceVariant
         },
         animationSpec = expressiveEffectsSpec(),
         label = "sendIconColor",
@@ -565,6 +577,7 @@ internal fun MessageComposer(
         when {
             isGroqActive && isGroqLocked -> {
                 ExpressiveIconButton(preserveFill = true,
+                    containerBrush = activeButtonBrush,
                     onClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                         onStopAndTranscribeGroq()
@@ -586,12 +599,14 @@ internal fun MessageComposer(
             showQueueSend && onSendSteered != null -> QueueSendButton(
                 size = actionSize,
                 enabled = sendAllowed,
+                containerBrush = activeButtonBrush,
                 onSend = onSend,
                 onSendSteered = onSendSteered,
             )
 
             showQueueSend -> {
                 ExpressiveIconButton(preserveFill = true,
+                    containerBrush = activeButtonBrush,
                     onClick = { if (sendAllowed) { haptics.performHapticFeedback(HapticFeedbackType.Confirm); onSend() } },
                     enabled = sendAllowed,
                     modifier = Modifier.size(actionSize)
@@ -621,6 +636,7 @@ internal fun MessageComposer(
 
             canSend -> {
                 ExpressiveIconButton(preserveFill = true,
+                    containerBrush = activeButtonBrush,
                     onClick = { if (sendAllowed) { haptics.performHapticFeedback(HapticFeedbackType.Confirm); onSend() } },
                     enabled = sendAllowed,
                     modifier = Modifier.size(actionSize)
@@ -670,6 +686,7 @@ internal fun MessageComposer(
                         isGroqActive -> Spacer(Modifier.size(actionSize))
                         canSend || showStopOnly -> trailing()
                         onLiveMode != null -> ExpressiveIconButton(preserveFill = true,
+                            containerBrush = activeButtonBrush,
                             onClick = { haptics.performHapticFeedback(HapticFeedbackType.Confirm); onLiveMode() },
                             modifier = Modifier.size(actionSize).semantics { contentDescription = uiContext.getString(R.string.live_start) },
                             shape = CircleShape,
@@ -692,7 +709,6 @@ internal fun MessageComposer(
         }
         }
     }
-    val scheme = MaterialTheme.colorScheme
     val glass = LocalHarnessGlass.current.mode != HarnessGlassMode.OFF
     if (!desktop) {
         val expanded = focused && !isGroqActive
@@ -1187,6 +1203,7 @@ private fun ContextRingPlusButton(
 private fun QueueSendButton(
     size: Dp,
     enabled: Boolean,
+    containerBrush: androidx.compose.ui.graphics.Brush? = null,
     onSend: () -> Unit,
     onSendSteered: (SteeringMode) -> Unit,
 ) {
@@ -1227,7 +1244,13 @@ private fun QueueSendButton(
                     .graphicsLayer { scaleX = scale; scaleY = scale }
                     .then(if (glass) Modifier.harnessGlass(fill, shape) else Modifier)
                     .clip(shape)
-                    .background(if (glass) fill.copy(alpha = fill.alpha * .88f) else fill)
+                    .then(
+                        if (enabled && containerBrush != null) {
+                            Modifier.background(containerBrush, shape, alpha = if (glass) 0.88f else 1f)
+                        } else {
+                            Modifier.background(if (glass) fill.copy(alpha = fill.alpha * .88f) else fill)
+                        },
+                    )
                     .indication(interactions, ripple(color = scheme.onPrimary)),
                 contentAlignment = Alignment.Center,
             ) {

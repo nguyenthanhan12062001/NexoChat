@@ -271,7 +271,7 @@ internal fun CompactionBanner(note: String, modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
-            DotLoading()
+            DotLoading(playful = true)
             Spacer(Modifier.width(10.dp))
             Column {
                 Text(uiContext.getString(R.string.ui_compacting_conversation), style = MaterialTheme.typography.bodyMedium)

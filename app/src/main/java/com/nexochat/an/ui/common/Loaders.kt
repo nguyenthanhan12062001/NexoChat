@@ -19,6 +19,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
@@ -32,21 +33,33 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nexochat.an.data.ProgressBarStyle
+import com.nexochat.an.data.SparkleLevel
 import com.nexochat.an.ui.theme.LocalProgressBarStyle
+import com.nexochat.an.ui.theme.LocalSparkleLevel
+import com.nexochat.an.ui.theme.LocalThemePack
+import com.nexochat.an.ui.theme.MotionPreset
 
 /**
- * Minimal loading indicator: three small dots pulsing in sequence.
- *
- * Replaces the M3 Expressive morphing-shape `LoadingIndicator`, which reads as
- * playful. This one is quiet, compact, and fits into the small status slots of
- * rows and chips.
+ * Minimal loading indicator: three small dots pulsing in sequence, or M3 Expressive
+ * morphing [LoadingIndicator] when [playful] is requested on bouncy theme packs.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DotLoading(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary,
     dotSize: Dp = 4.dp,
+    playful: Boolean = false,
 ) {
+    val pack = LocalThemePack.current
+    val sparkleLevel = LocalSparkleLevel.current
+    if (playful && pack.motion == MotionPreset.BOUNCY && sparkleLevel != SparkleLevel.OFF && dotSize >= 4.dp) {
+        LoadingIndicator(
+            modifier = modifier.size(22.dp),
+            color = color,
+        )
+        return
+    }
     val transition = rememberInfiniteTransition(label = "dot loading")
     val alpha0 by transition.animateFloat(
         initialValue = 0.25f,

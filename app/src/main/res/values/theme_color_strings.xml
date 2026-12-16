@@ -33,4 +33,8 @@
     <string name="theme_sparkle_off">Off</string>
     <string name="theme_sparkle_subtle">Subtle</string>
     <string name="theme_sparkle_full">Full</string>
+    <string name="chat_greeting_morning">Good morning</string>
+    <string name="chat_greeting_afternoon">Good afternoon</string>
+    <string name="chat_greeting_evening">Good evening</string>
+    <string name="chat_greeting_night">Up late together</string>
 </resources>

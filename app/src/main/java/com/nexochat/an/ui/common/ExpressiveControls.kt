@@ -32,6 +32,8 @@ import com.nexochat.an.ui.theme.harnessGlass
 import com.nexochat.an.ui.theme.harnessGlassChrome
 import com.nexochat.an.ui.theme.LocalHarnessGlass
 import com.nexochat.an.ui.theme.HarnessGlassMode
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
 /** Native press morphing inside the caller's existing bounds and touch target. */
@@ -46,25 +48,51 @@ internal fun ExpressiveIconButton(
     glassChrome: Boolean = false,
     preserveFill: Boolean = false,
     glassDecoration: Boolean = true,
+    containerBrush: Brush? = null,
     content: @Composable () -> Unit,
 ) {
     val mode = LocalHarnessGlass.current.mode
     val glass = glassDecoration && mode != HarnessGlassMode.OFF && (colors.containerColor.alpha > 0f || mode == HarnessGlassMode.LIQUID)
+    val useBrush = containerBrush != null && enabled
     MaterialTheme(motionScheme = MotionScheme.expressive()) {
         IconButton(
             onClick = onClick,
             shapes = IconButtonDefaults.shapes(shape = shape, pressedShape = RoundedCornerShape(12.dp)),
             modifier = modifier,
             enabled = enabled,
-            colors = if (glass) colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent) else colors,
+            colors = if (glass || useBrush) colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent) else colors,
         ) {
-            if (glass) {
-                val tint = if (enabled) colors.containerColor else colors.disabledContainerColor
-                val material = if (glassChrome) Modifier.harnessGlassChrome(tint, shape) else Modifier.harnessGlass(tint, shape)
-                Box(Modifier.size(40.dp).then(material).then(if (preserveFill)
-                    Modifier.background(tint.copy(alpha = if (enabled) .88f else .6f), shape) else Modifier),
-                    contentAlignment = Alignment.Center, content = { content() })
-            } else content()
+            when {
+                glass -> {
+                    val tint = if (enabled) colors.containerColor else colors.disabledContainerColor
+                    val material = if (glassChrome) Modifier.harnessGlassChrome(tint, shape) else Modifier.harnessGlass(tint, shape)
+                    Box(
+                        Modifier
+                            .size(40.dp)
+                            .then(material)
+                            .then(
+                                when {
+                                    useBrush && preserveFill -> Modifier.background(containerBrush!!, shape, alpha = 0.90f)
+                                    preserveFill -> Modifier.background(tint.copy(alpha = if (enabled) .88f else .6f), shape)
+                                    else -> Modifier
+                                },
+                            ),
+                        contentAlignment = Alignment.Center,
+                        content = { content() },
+                    )
+                }
+                useBrush -> {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .clip(shape)
+                            .background(containerBrush!!),
+                        contentAlignment = Alignment.Center,
+                        content = { content() },
+                    )
+                }
+                else -> content()
+            }
         }
     }
 }

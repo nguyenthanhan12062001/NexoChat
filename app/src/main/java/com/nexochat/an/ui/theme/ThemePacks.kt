@@ -13,6 +13,8 @@ enum class GradientKind { LINEAR, RADIAL }
 
 enum class ParticleStyle { NONE, STARS, HEARTS, DOTS }
 
+enum class CanvasPattern { NONE, DOTS, STARS, WAVES, PETALS }
+
 data class GradientSpec(
     val colors: List<Color>,
     val angle: Float = 135f,
@@ -34,16 +36,38 @@ data class NexoThemePack(
     val tertiary: Color? = null,
     val shapeScale: Float = 1f,
     val motion: MotionPreset = MotionPreset.BOUNCY,
+    val pattern: CanvasPattern = CanvasPattern.DOTS,
     val gradient: GradientSpec? = null,
     val sparkle: SparkleSpec? = null,
     val legacyPalette: ThemePalette = ThemePalette.BLUE,
 ) {
-    fun colorScheme(dark: Boolean): ColorScheme = dynamicColorScheme(
-        seedColor = seed,
-        isDark = dark,
-        secondary = secondary,
-        tertiary = tertiary,
-    )
+    fun colorScheme(dark: Boolean): ColorScheme {
+        val base = dynamicColorScheme(
+            seedColor = seed,
+            isDark = dark,
+            secondary = secondary,
+            tertiary = tertiary,
+        )
+        return if (!dark) {
+            // Soft stationery-like pastel tint on surfaces while preserving high contrast ink.
+            base.copy(
+                background = androidx.compose.ui.graphics.lerp(base.background, seed, 0.035f),
+                surface = androidx.compose.ui.graphics.lerp(base.surface, seed, 0.03f),
+                surfaceContainerLow = androidx.compose.ui.graphics.lerp(base.surfaceContainerLow, seed, 0.05f),
+                surfaceContainer = androidx.compose.ui.graphics.lerp(base.surfaceContainer, seed, 0.06f),
+                surfaceContainerHigh = androidx.compose.ui.graphics.lerp(base.surfaceContainerHigh, seed, 0.07f),
+            )
+        } else {
+            // Dreamy tinted night surfaces instead of muddy gray charcoal.
+            base.copy(
+                background = androidx.compose.ui.graphics.lerp(base.background, seed, 0.08f),
+                surface = androidx.compose.ui.graphics.lerp(base.surface, seed, 0.07f),
+                surfaceContainerLow = androidx.compose.ui.graphics.lerp(base.surfaceContainerLow, seed, 0.09f),
+                surfaceContainer = androidx.compose.ui.graphics.lerp(base.surfaceContainer, seed, 0.11f),
+                surfaceContainerHigh = androidx.compose.ui.graphics.lerp(base.surfaceContainerHigh, seed, 0.13f),
+            )
+        }
+    }
 }
 
 internal object NexoThemePacks {
@@ -55,6 +79,7 @@ internal object NexoThemePacks {
         seed = Color(0xFFFF7AA2),
         secondary = Color(0xFFFFB28B),
         tertiary = Color(0xFF9F8CFF),
+        pattern = CanvasPattern.DOTS,
         gradient = GradientSpec(listOf(Color(0xFFFF9BB8), Color(0xFFFFD1B8))),
         sparkle = SparkleSpec(
             borderGradient = GradientSpec(listOf(Color(0xFFFF82AA), Color(0xFFFFBE98))),
@@ -71,6 +96,7 @@ internal object NexoThemePacks {
         seed = Color(0xFF627DFE),
         secondary = Color(0xFF4CE8B8),
         tertiary = Color(0xFFFF8FA3),
+        pattern = CanvasPattern.STARS,
         gradient = GradientSpec(listOf(Color(0xFF758EFF), Color(0xFF67E8C3), Color(0xFFFFA8BA))),
         sparkle = SparkleSpec(
             borderGradient = GradientSpec(listOf(Color(0xFF627DFE), Color(0xFF4CE8B8), Color(0xFFFF8FA3))),
@@ -87,6 +113,7 @@ internal object NexoThemePacks {
         seed = Color(0xFF2DC79D),
         secondary = Color(0xFF68B6FF),
         tertiary = Color(0xFFFF98B5),
+        pattern = CanvasPattern.WAVES,
         gradient = GradientSpec(listOf(Color(0xFF66E4C2), Color(0xFF9BE7FF))),
         sparkle = SparkleSpec(
             borderGradient = GradientSpec(listOf(Color(0xFF3FD9AE), Color(0xFF72C3FF))),
@@ -103,6 +130,7 @@ internal object NexoThemePacks {
         seed = Color(0xFFF3A712),
         secondary = Color(0xFFFF8D6B),
         tertiary = Color(0xFF6BC4A6),
+        pattern = CanvasPattern.STARS,
         gradient = GradientSpec(listOf(Color(0xFFFFD36E), Color(0xFFFFB28A))),
         sparkle = SparkleSpec(
             borderGradient = GradientSpec(listOf(Color(0xFFFFBD3F), Color(0xFFFF9770))),
@@ -119,6 +147,7 @@ internal object NexoThemePacks {
         seed = Color(0xFF8F74F7),
         secondary = Color(0xFFFF8FC1),
         tertiary = Color(0xFF6FD3E6),
+        pattern = CanvasPattern.STARS,
         gradient = GradientSpec(listOf(Color(0xFFB5A2FF), Color(0xFFFFB8DA))),
         sparkle = SparkleSpec(
             borderGradient = GradientSpec(listOf(Color(0xFFA089FF), Color(0xFFFF96CA))),
@@ -135,6 +164,7 @@ internal object NexoThemePacks {
         seed = Color(0xFF3E9FFF),
         secondary = Color(0xFF6AE0D4),
         tertiary = Color(0xFFFFA5C5),
+        pattern = CanvasPattern.WAVES,
         gradient = GradientSpec(listOf(Color(0xFF7DC3FF), Color(0xFFAEECFF))),
         sparkle = SparkleSpec(
             borderGradient = GradientSpec(listOf(Color(0xFF55AEFF), Color(0xFF7AE8DC))),
@@ -151,6 +181,7 @@ internal object NexoThemePacks {
         seed = Color(0xFF68AD57),
         secondary = Color(0xFFB5D687),
         tertiary = Color(0xFFE29B78),
+        pattern = CanvasPattern.PETALS,
         gradient = GradientSpec(listOf(Color(0xFF9CD488), Color(0xFFE5F3CC))),
         sparkle = SparkleSpec(
             borderGradient = GradientSpec(listOf(Color(0xFF7AC069), Color(0xFFC2DE97))),
@@ -167,6 +198,7 @@ internal object NexoThemePacks {
         seed = Color(0xFFFF79B0),
         secondary = Color(0xFF9E8CFF),
         tertiary = Color(0xFF6FDDF7),
+        pattern = CanvasPattern.STARS,
         gradient = GradientSpec(listOf(Color(0xFFFF98C4), Color(0xFFB9A6FF), Color(0xFF8BE2FF))),
         sparkle = SparkleSpec(
             borderGradient = GradientSpec(listOf(Color(0xFFFF82B7), Color(0xFFA794FF), Color(0xFF77DCFA))),
@@ -183,6 +215,7 @@ internal object NexoThemePacks {
         seed = Color(0xFF2CC5A8),
         secondary = Color(0xFF629EFF),
         tertiary = Color(0xFFB284FF),
+        pattern = CanvasPattern.WAVES,
         gradient = GradientSpec(listOf(Color(0xFF5AE2C6), Color(0xFF6EA8FF), Color(0xFFB68EFF))),
         sparkle = SparkleSpec(
             borderGradient = GradientSpec(listOf(Color(0xFF42D8BA), Color(0xFF69A4FF), Color(0xFFB284FF))),
@@ -199,6 +232,7 @@ internal object NexoThemePacks {
         seed = Color(0xFFFF7A59),
         secondary = Color(0xFFFF7EB3),
         tertiary = Color(0xFFA78BFF),
+        pattern = CanvasPattern.PETALS,
         gradient = GradientSpec(listOf(Color(0xFFFFA57E), Color(0xFFFF86B7), Color(0xFFB59AFF))),
         sparkle = SparkleSpec(
             borderGradient = GradientSpec(listOf(Color(0xFFFF8E6B), Color(0xFFFF7BB1), Color(0xFFA98CFF))),
@@ -217,6 +251,7 @@ internal object NexoThemePacks {
         tertiary = Color(0xFF8FB58D),
         shapeScale = 0.9f,
         motion = MotionPreset.CALM,
+        pattern = CanvasPattern.DOTS,
         gradient = GradientSpec(listOf(Color(0xFFE7C7AB), Color(0xFFF6E6D4))),
         sparkle = SparkleSpec(
             borderGradient = GradientSpec(listOf(Color(0xFFC89A74), Color(0xFFE7C8AE))),
@@ -233,6 +268,7 @@ internal object NexoThemePacks {
         seed = Color(0xFF7B6AFF),
         secondary = Color(0xFF47B5FF),
         tertiary = Color(0xFFFF72B6),
+        pattern = CanvasPattern.STARS,
         gradient = GradientSpec(listOf(Color(0xFF7B6AFF), Color(0xFF569BFF), Color(0xFFFF7DBB))),
         sparkle = SparkleSpec(
             borderGradient = GradientSpec(listOf(Color(0xFF8C7DFF), Color(0xFF5DB9FF), Color(0xFFFF85C0))),

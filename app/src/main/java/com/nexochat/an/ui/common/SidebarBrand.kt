@@ -4,16 +4,20 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
@@ -32,8 +36,10 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -44,7 +50,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.nexochat.an.ui.theme.LocalHarnessGlass
+import com.nexochat.an.R
+import com.nexochat.an.ui.theme.LocalThemePack
 import kotlin.math.PI
 
 /**
@@ -59,36 +66,49 @@ import kotlin.math.PI
 fun SidebarBrandLogo(opened: Boolean, size: Dp, modifier: Modifier = Modifier, description: String? = null, replay: Int = 0) {
     val clock = rememberBrandClock(opened, replay)
     val scheme = MaterialTheme.colorScheme
-    val tile = scheme.onSurface
-    val accent = scheme.primary
-    val ink = scheme.surface.takeIf { it.alpha > 0f } ?: LocalHarnessGlass.current.surface
-    Box(modifier.size(size).semantics { description?.let { contentDescription = it } }
-        .drawBehind {
-            // A ring that ripples out from the tile right as it lands.
-            val r = phase(clock.value, 0.38f, 0.78f)
-            if (r > 0f && r < 1f) {
-                val grow = 1f + 0.55f * easeOut(r)
-                val corner = this.size.minDimension * 0.28f * grow
-                val s = Size(this.size.width * grow, this.size.height * grow)
-                drawRoundRect(accent.copy(alpha = 0.55f * (1f - r)), Offset((this.size.width - s.width) / 2f, (this.size.height - s.height) / 2f),
-                    s, CornerRadius(corner), style = Stroke(width = 2.dp.toPx() * (1f - r) + 0.5f))
+    val pack = LocalThemePack.current
+    val accent = pack.seed.takeIf { it != Color.Unspecified } ?: scheme.primary
+    val tileShape = RoundedCornerShape(percent = 28)
+    Box(
+        modifier
+            .size(size)
+            .semantics { description?.let { contentDescription = it } }
+            .drawBehind {
+                // A ring that ripples out from the mascot tile right as it lands.
+                val r = phase(clock.value, 0.38f, 0.78f)
+                if (r > 0f && r < 1f) {
+                    val grow = 1f + 0.55f * easeOut(r)
+                    val corner = this.size.minDimension * 0.28f * grow
+                    val s = Size(this.size.width * grow, this.size.height * grow)
+                    drawRoundRect(
+                        accent.copy(alpha = 0.55f * (1f - r)),
+                        Offset((this.size.width - s.width) / 2f, (this.size.height - s.height) / 2f),
+                        s,
+                        CornerRadius(corner),
+                        style = Stroke(width = 2.dp.toPx() * (1f - r) + 0.5f),
+                    )
+                }
             }
-        }
-        .graphicsLayer {
-            val t = phase(clock.value, 0f, 0.5f)
-            val e = backOut(t)
-            scaleX = 0.25f + 0.75f * e
-            scaleY = scaleX
-            rotationZ = -140f * (1f - e)
-            alpha = (t * 3f).coerceAtMost(1f)
-        },
-        contentAlignment = Alignment.Center) {
+            .graphicsLayer {
+                val t = phase(clock.value, 0f, 0.5f)
+                val e = backOut(t)
+                scaleX = 0.25f + 0.75f * e
+                scaleY = scaleX
+                rotationZ = -140f * (1f - e)
+                alpha = (t * 3f).coerceAtMost(1f)
+            }
+            .clip(tileShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(
+            painter = painterResource(R.drawable.img_nexo_logo),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+        )
         val shape = remember { Path() }
         Canvas(Modifier.matchParentSize()) {
             val corner = CornerRadius(this.size.minDimension * 0.28f)
-            // The tile warms through the accent color before settling to its monochrome look.
-            val warm = phase(clock.value, 0.1f, 0.6f)
-            drawRoundRect(lerp(accent, tile, easeOut(warm)), cornerRadius = corner)
             val s = phase(clock.value, 0.62f, 0.98f)
             if (s > 0f && s < 1f) {
                 shape.reset()
@@ -97,15 +117,19 @@ fun SidebarBrandLogo(opened: Boolean, size: Dp, modifier: Modifier = Modifier, d
                     val w = this.size.width
                     val x = -w + 3f * w * easeInOut(s)
                     rotate(25f) {
-                        drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.55f), Color.Transparent),
-                            startX = x, endX = x + w * 0.7f), Offset(x, -this.size.height), Size(w * 0.7f, this.size.height * 3f))
+                        drawRect(
+                            Brush.horizontalGradient(
+                                listOf(Color.Transparent, Color.White.copy(alpha = 0.55f), Color.Transparent),
+                                startX = x,
+                                endX = x + w * 0.7f,
+                            ),
+                            Offset(x, -this.size.height),
+                            Size(w * 0.7f, this.size.height * 3f),
+                        )
                     }
                 }
             }
         }
-        HarnessLogoMorph(LogoMorph.Discover, ink, progress = {
-            1f - easeInOut(phase(clock.value, 0.15f, 0.62f))
-        }, Modifier.size(size * 0.7f))
     }
 }
 

@@ -1739,6 +1739,17 @@ private fun ChatScreenContent(
                 .background(if (com.nexochat.an.ui.theme.LocalHarnessCanvasVisible.current) androidx.compose.ui.graphics.Color.Transparent else MaterialTheme.colorScheme.surface),
             contentAlignment = Alignment.TopCenter,
         ) {
+            var wasBusyForSparkle by remember { mutableStateOf(false) }
+            var completionSparkleTick by remember { mutableIntStateOf(0) }
+            LaunchedEffect(state.busy) {
+                if (wasBusyForSparkle && !state.busy) {
+                    val last = state.messages.lastOrNull()
+                    if (last?.role == Role.ASSISTANT && last.text.isNotBlank()) {
+                        completionSparkleTick++
+                    }
+                }
+                wasBusyForSparkle = state.busy
+            }
             val chatLayout = com.nexochat.an.ui.theme.LocalChatLayout.current
             Column(
                 modifier = Modifier
@@ -2184,6 +2195,7 @@ private fun ChatScreenContent(
                                                     com.nexochat.an.ui.chat.components.LocalHeadingAnchors provides headingAnchors,
                                                 ) {
                                                     AssistantText(replyText, showPreviewChip = false, chatImages = responseImages,
+                                                        showBrandBadge = true,
                                                         onFollowUp = { action ->
                                                             attachedConceptJson = null
                                                             attachedResponseJson = ResponseAttachment(action.title, action.context).encode()
@@ -2638,6 +2650,7 @@ private fun ChatScreenContent(
                                         chatImages = responseImages,
                                         text = if (state.conversation.isChat) com.nexochat.an.core.response.ChatRichResponse.normalize(shownText, !state.streamingCommitted) else shownText,
                                         streaming = !state.streamingCommitted,
+                                        showBrandBadge = state.conversation.isChat,
                                         onOpenUrl = { url ->
                                             webPreviewUrl = url
                                             showWebPreview = true
@@ -3149,9 +3162,77 @@ private fun ChatScreenContent(
                     onToggleAutoSend = { viewModel.toggleVoiceAutoSend() },
                 )
             }
-
+            if (com.nexochat.an.ui.theme.LocalSparkleLevel.current == com.nexochat.an.data.SparkleLevel.FULL && completionSparkleTick > 0) {
+                TurnCompletionSparkleBurst(
+                    trigger = completionSparkleTick,
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
         }
     }
+    }
+}
+
+@Composable
+private fun TurnCompletionSparkleBurst(
+    trigger: Int,
+    modifier: Modifier = Modifier,
+) {
+    val pack = com.nexochat.an.ui.theme.LocalThemePack.current
+    val scheme = MaterialTheme.colorScheme
+    val palette = remember(pack.id, scheme.primary) {
+        pack.gradient?.colors?.takeIf { it.isNotEmpty() } ?: listOf(scheme.primary, scheme.tertiary, scheme.secondary)
+    }
+    val progress = remember { androidx.compose.animation.core.Animatable(1f) }
+    LaunchedEffect(trigger) {
+        if (trigger > 0) {
+            progress.snapTo(0f)
+            progress.animateTo(
+                1f,
+                androidx.compose.animation.core.tween(1050, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            )
+        }
+    }
+    if (progress.value <= 0f || progress.value >= 1f) return
+    val particles = remember {
+        listOf(
+            Triple(0.18f, 0.72f, -18f),
+            Triple(0.28f, 0.78f, -10f),
+            Triple(0.36f, 0.70f, -6f),
+            Triple(0.45f, 0.76f, -2f),
+            Triple(0.54f, 0.74f, 3f),
+            Triple(0.63f, 0.79f, 8f),
+            Triple(0.72f, 0.71f, 14f),
+            Triple(0.82f, 0.76f, 20f),
+            Triple(0.24f, 0.64f, -14f),
+            Triple(0.42f, 0.62f, -4f),
+            Triple(0.58f, 0.63f, 5f),
+            Triple(0.76f, 0.65f, 16f),
+        )
+    }
+    val starPath = remember { androidx.compose.ui.graphics.Path() }
+    androidx.compose.foundation.Canvas(modifier) {
+        val p = progress.value
+        val fade = ((1f - p) * 1.45f).coerceIn(0f, 1f)
+        val risePx = 110.dp.toPx() * p
+        particles.forEachIndexed { idx, (fx, fy, driftDeg) ->
+            val cx = size.width * fx + driftDeg * p * 1.4f
+            val cy = size.height * fy - risePx * (0.75f + (idx % 3) * 0.16f)
+            val r = (4.dp + (idx % 3).dp).toPx() * (0.5f + 0.5f * kotlin.math.sin(p * Math.PI).toFloat())
+            val color = palette[idx % palette.size].copy(alpha = fade * 0.85f)
+            if (idx % 2 == 0) {
+                starPath.reset()
+                starPath.moveTo(cx, cy - r * 1.35f)
+                starPath.quadraticTo(cx, cy, cx + r * 1.35f, cy)
+                starPath.quadraticTo(cx, cy, cx, cy + r * 1.35f)
+                starPath.quadraticTo(cx, cy, cx - r * 1.35f, cy)
+                starPath.quadraticTo(cx, cy, cx, cy - r * 1.35f)
+                starPath.close()
+                drawPath(starPath, color)
+            } else {
+                drawCircle(color, radius = r * 0.65f, center = androidx.compose.ui.geometry.Offset(cx, cy))
+            }
+        }
     }
 }
 

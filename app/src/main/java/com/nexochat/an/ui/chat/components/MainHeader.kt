@@ -157,10 +157,11 @@ internal fun MainHeader(
         return
     }
 
+    val canvasVisible = LocalHarnessCanvasVisible.current
     Column(
         Modifier
             .then(if (glass) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(horizontal = 12.dp, vertical = 8.dp)
-                else Modifier.harnessGlassBar(scheme.surface).statusBarsPadding()),
+                else Modifier.harnessGlassBar(scheme.surface.copy(alpha = if (canvasVisible) 0.78f else 1f)).statusBarsPadding()),
     ) {
         Column(Modifier.fillMaxWidth()) {
             Column {
@@ -176,7 +177,7 @@ internal fun MainHeader(
                     }
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                         HeaderModelPicker(pickerLabel, onPickModel, Modifier.weight(1f, fill = false), scopeLabel = modelScopeLabel,
-                            compact = conversation.isChat)
+                            compact = conversation.isChat, busy = busy)
                         if (thinkingResolved?.customConfig != null || thinkingLevels.isNotEmpty() || thinkingResolved?.spec?.style == com.nexochat.an.agent.ThinkingSpecs.Style.AUTOMATIC) {
                             Spacer(Modifier.width(4.dp))
                             HeaderThinkingControl(thinkingLevel, thinkingLevels, thinkingMenu,
@@ -381,7 +382,7 @@ internal fun MainHeader(
                 }
             }
         }
-        if (!glass) HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.5f))
+        if (!glass) HorizontalDivider(color = scheme.outlineVariant.copy(alpha = if (canvasVisible) 0.25f else 0.5f))
     }
 }
 
@@ -428,7 +429,7 @@ private fun DesktopConversationHeader(
                 ConversationModeLabel(conversation, workspaceName)
             }
             if (busy) androidx.compose.material3.CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 1.5.dp)
-            HeaderModelPicker(model, onModel, Modifier.widthIn(max = 180.dp), compact = chatOnly)
+            HeaderModelPicker(model, onModel, Modifier.widthIn(max = 180.dp), compact = chatOnly, busy = busy)
             if (thinkingResolved?.customConfig != null || levels.isNotEmpty() || thinkingResolved?.spec?.style == com.nexochat.an.agent.ThinkingSpecs.Style.AUTOMATIC)
                 HeaderThinkingControl(thinking, levels, thinkingMenu, { thinkingMenu = it }, onThinking, onModel, thinkingResolved, busy, onCustomizeThinking, onSetCustomThinking, onAddThinkingLevel)
             if (!chatOnly) TextButton(onClick = { onMode(if (mode == AgentMode.PLAN) AgentMode.ACT else AgentMode.PLAN) }) {
@@ -498,31 +499,59 @@ private fun DesktopConversationHeader(
 }
 
 @Composable
-private fun HeaderModelPicker(label: String, onPickModel: () -> Unit, modifier: Modifier = Modifier, scopeLabel: String? = null,
-    compact: Boolean = false) {
+private fun HeaderModelPicker(
+    label: String,
+    onPickModel: () -> Unit,
+    modifier: Modifier = Modifier,
+    scopeLabel: String? = null,
+    compact: Boolean = false,
+    busy: Boolean = false,
+) {
     val uiContext = androidx.compose.ui.platform.LocalContext.current
+    val scheme = MaterialTheme.colorScheme
     val glass = LocalHarnessGlass.current.mode != HarnessGlassMode.OFF
+    val sparkleEnabled = LocalSparkleLevel.current != com.nexochat.an.data.SparkleLevel.OFF &&
+        LocalThemePack.current.sparkle != null
     val pillShape = RoundedCornerShape(50)
+    val pillTint = androidx.compose.ui.graphics.lerp(scheme.surfaceContainerHigh, scheme.primaryContainer, 0.36f)
+        .copy(alpha = 0.86f)
     Row(
         modifier.then(if (compact) Modifier.widthIn(max = 144.dp).semantics { contentDescription = label } else Modifier)
             .then(
                 if (glass) Modifier.harnessGlassChrome(Color.Transparent, pillShape)
-                else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f), pillShape),
+                else Modifier.background(pillTint, pillShape),
+            )
+            .then(
+                if (sparkleEnabled) Modifier.themedSparkleBorder(
+                    shape = pillShape,
+                    active = busy,
+                    width = 1.dp,
+                    alwaysShowGradient = true,
+                ) else Modifier,
             )
             .clip(pillShape).clickable(onClick = onPickModel)
             .heightIn(min = if (glass) 40.dp else 36.dp).padding(horizontal = 10.dp, vertical = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (busy) {
+            Box(
+                Modifier
+                    .size(7.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(scheme.primary),
+            )
+            Spacer(Modifier.width(6.dp))
+        }
         Column(Modifier.weight(1f, fill = false)) {
             Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface)
+                color = scheme.onSurface)
             scopeLabel?.let { Text(it, style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary) }
+                color = scheme.primary) }
         }
         Spacer(Modifier.width(4.dp))
         Icon(Icons.Filled.KeyboardArrowDown, contentDescription = uiContext.getString(R.string.ui_switch_model),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
+            tint = scheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
     }
 }
 

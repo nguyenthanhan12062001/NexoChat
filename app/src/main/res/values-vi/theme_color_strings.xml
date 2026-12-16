@@ -34,4 +34,8 @@
     <string name="theme_sparkle_off">"Tắt"</string>
     <string name="theme_sparkle_subtle">"Nhẹ"</string>
     <string name="theme_sparkle_full">"Đầy đủ"</string>
+    <string name="chat_greeting_morning">"Chào buổi sáng"</string>
+    <string name="chat_greeting_afternoon">"Chào buổi chiều"</string>
+    <string name="chat_greeting_evening">"Buổi tối vui vẻ"</string>
+    <string name="chat_greeting_night">"Khuya rồi, mình cùng làm nhé"</string>
 </resources>

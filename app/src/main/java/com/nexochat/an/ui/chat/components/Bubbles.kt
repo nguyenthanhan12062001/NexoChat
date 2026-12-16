@@ -64,10 +64,15 @@ import com.nexochat.an.ui.theme.HarnessMono
 import com.nexochat.an.ui.theme.LocalStatusColors
 import com.nexochat.an.ui.common.IconButton
 
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+
 /**
- * User messages are neutral gray bubbles (not the old accent-filled ones) so the
- * conversation's color budget stays spent on status, not chrome. Assistant text
- * is un-bubbled markdown.
+ * User messages carry a soft contrast-safe pastel gradient bubble tied to the
+ * active theme pack; assistant text is un-bubbled markdown with an optional
+ * compact Nexo mascot badge in main chats.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -85,9 +90,13 @@ internal fun UserBubble(
     val pack = com.nexochat.an.ui.theme.LocalThemePack.current
     val sparkleLevel = com.nexochat.an.ui.theme.LocalSparkleLevel.current
     val bubbleShape = RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp)
-    val bubbleTint = remember(pack.id, sparkleLevel) {
+    val bubbleTint = remember(pack.id, sparkleLevel, scheme.primaryContainer) {
         val colors = pack.gradient?.colors?.takeIf { it.size >= 2 && sparkleLevel != com.nexochat.an.data.SparkleLevel.OFF }
-        colors?.let { androidx.compose.ui.graphics.Brush.linearGradient(it.map { c -> c.copy(alpha = 0.16f) }) }
+        colors?.let {
+            androidx.compose.ui.graphics.Brush.linearGradient(
+                it.map { c -> lerp(scheme.primaryContainer, c, 0.52f) }
+            )
+        }
     }
     val hasBubble = text.isNotBlank() || fileChips.isNotEmpty() || (images.isNotEmpty() && imageDir == null)
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -109,6 +118,7 @@ internal fun UserBubble(
                 color = scheme.primaryContainer,
                 contentColor = scheme.onPrimaryContainer,
                 shape = bubbleShape,
+                border = BorderStroke(1.dp, scheme.primary.copy(alpha = 0.14f)),
                 modifier = Modifier.widthIn(max = bubbleMaxWidth).let { m ->
                     if (onLongPress != null) {
                         m.expressivePressFeedback(press).clip(bubbleShape)
@@ -199,8 +209,10 @@ internal fun AssistantText(
     modifier: Modifier = Modifier,
     onFollowUp: ((com.nexochat.an.core.response.RichResponse.FollowUp) -> Unit)? = null,
     chatImages: Map<String, com.nexochat.an.core.ImageRef>? = null,
+    showBrandBadge: Boolean = false,
 ) {
     val uiContext = androidx.compose.ui.platform.LocalContext.current
+    val scheme = MaterialTheme.colorScheme
     val primaryTarget = remember(text, streaming) {
         if (!streaming && text.isNotBlank()) WebResourceExtractor.findPrimaryPreviewTarget(com.nexochat.an.core.response.RichResponse.markdownText(text)) else null
     }
@@ -212,14 +224,44 @@ internal fun AssistantText(
     }
 
     Column(modifier = modifier) {
+        if (showBrandBadge) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                modifier = Modifier.padding(bottom = 6.dp),
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.img_nexo_logo),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(22.dp)
+                        .clip(CircleShape),
+                )
+                Text(
+                    text = uiContext.getString(R.string.app_name),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = scheme.primary,
+                )
+                if (streaming) {
+                    Box(
+                        Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(scheme.primary),
+                    )
+                }
+            }
+        }
         if (text.isBlank() && streaming) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                DotLoading()
+                DotLoading(playful = true)
                 Spacer(Modifier.width(10.dp))
                 Text(
                     uiContext.getString(R.string.ui_working_on_it),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = scheme.onSurfaceVariant,
                 )
             }
         } else {

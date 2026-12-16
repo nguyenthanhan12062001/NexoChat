@@ -77,6 +77,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -86,6 +87,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nexochat.an.R
 import com.nexochat.an.data.ChatAgentProfile
+import com.nexochat.an.data.SparkleLevel
+import com.nexochat.an.ui.theme.LocalSparkleLevel
+import com.nexochat.an.ui.theme.LocalThemePack
+import com.nexochat.an.ui.theme.MotionPreset
 import com.nexochat.an.ui.theme.expressiveDefaultSpatialSpec
 import com.nexochat.an.ui.theme.expressiveEffectsSpec
 import com.nexochat.an.ui.theme.expressiveSpatialSpec
@@ -94,8 +99,15 @@ import com.nexochat.an.ui.theme.harnessGlass
 import kotlinx.coroutines.delay
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.lerp
 import com.nexochat.an.ui.common.HarnessLogoMorph
 import com.nexochat.an.ui.common.LogoMorph
 import kotlinx.coroutines.launch
@@ -103,7 +115,7 @@ import kotlinx.coroutines.launch
 /** A starter either sends right away (agent prompts are complete) or fills the composer. */
 private data class ChatStarter(val icon: ImageVector, val label: String, val text: String, val send: Boolean)
 
-private data class StarterAccent(val container: Color, val content: Color, val shape: Shape)
+private data class StarterAccent(val container: Color, val content: Color, val cardContainer: Color, val shape: Shape)
 
 /**
  * New Chat screen. Identity sits in the upper part (mark, headline, agent
@@ -173,8 +185,15 @@ internal fun ChatEmptyState(
                     icon = if (!code && agent != null) agentIcon(agent.avatar) else null,
                     morph = if (code) LogoMorph.Code else LogoMorph.Discover,
                     visible = step > 0,
+                    useMascot = !code && agent == null,
                 )
-                Spacer(Modifier.height(20.dp))
+                if (!code && agent == null) {
+                    Spacer(Modifier.height(14.dp))
+                    GreetingPill(Modifier.enterRise(step > 1))
+                    Spacer(Modifier.height(10.dp))
+                } else {
+                    Spacer(Modifier.height(20.dp))
+                }
                 Text(
                     if (code) stringResource(R.string.ui_what_do_you_want_to_build) else agent?.name ?: stringResource(R.string.chat_empty_title),
                     style = MaterialTheme.typography.headlineMediumEmphasized,
@@ -263,29 +282,86 @@ private fun Modifier.enterRise(visible: Boolean, rise: Dp = 12.dp, fromScale: Fl
     }
 }
 
+@Composable
+private fun GreetingPill(modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val greetingRes = remember {
+        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        when (hour) {
+            in 5..11 -> R.string.chat_greeting_morning
+            in 12..16 -> R.string.chat_greeting_afternoon
+            in 17..21 -> R.string.chat_greeting_evening
+            else -> R.string.chat_greeting_night
+        }
+    }
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = scheme.primaryContainer.copy(alpha = 0.68f),
+        contentColor = scheme.onPrimaryContainer,
+        modifier = modifier,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.AutoAwesome,
+                contentDescription = null,
+                modifier = Modifier.size(14.dp),
+                tint = scheme.primary,
+            )
+            Text(
+                text = stringResource(greetingRes),
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
+    }
+}
+
 /**
- * The cookie hero. Chat and Code show the AH monogram, which morphs into
- * sparkles (Chat) or "</>" (Code) and back: once after the entrance, then every
- * [LOGO_LOOP_MS]. A tap turns the cookie and replays the morph right away.
- * A chat agent keeps its own avatar instead.
+ * The cookie hero. In standard Chat mode it highlights Nexo's mascot with a gentle
+ * floating bob, theme halo, and playful sparkle pop on tap. Code mode keeps the
+ * morphing "</>" monogram and custom agents keep their chosen avatar.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ChatHeroMark(icon: ImageVector?, morph: LogoMorph, visible: Boolean) {
+private fun ChatHeroMark(
+    icon: ImageVector?,
+    morph: LogoMorph,
+    visible: Boolean,
+    useMascot: Boolean = false,
+) {
     val scheme = MaterialTheme.colorScheme
+    val pack = LocalThemePack.current
+    val sparkleLevel = LocalSparkleLevel.current
     val haptic = LocalHapticFeedback.current
     val spin by animateFloatAsState(if (visible) 0f else -90f, expressiveDefaultSpatialSpec(), label = "heroSpin")
     val grow by animateFloatAsState(if (visible) 1f else 0.5f, expressiveDefaultSpatialSpec(), label = "heroGrow")
     val alpha by animateFloatAsState(if (visible) 1f else 0f, expressiveEffectsSpec(), label = "heroAlpha")
     val turn = remember { Animatable(0f) }
     val progress = remember(morph) { Animatable(0f) }
+    val tapBurst = remember { Animatable(0f) }
     var plays by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val showLogo = icon == null
-    // Each tap bumps [plays], which cancels the running cycle and starts a fresh one
-    // from wherever the glyph is, so rapid taps never stack or jump.
-    LaunchedEffect(morph, plays, visible, showLogo) {
-        if (!visible || !showLogo) {
+
+    val shouldFloat = useMascot && sparkleLevel != SparkleLevel.OFF && pack.motion == MotionPreset.BOUNCY
+    val floatOffsetDp = if (shouldFloat) {
+        val bob = rememberInfiniteTransition(label = "mascotFloat")
+        bob.animateFloat(
+            initialValue = -3.5f,
+            targetValue = 3.5f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(2200, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "mascotBob",
+        ).value
+    } else 0f
+
+    LaunchedEffect(morph, plays, visible, showLogo, useMascot) {
+        if (!visible || !showLogo || useMascot) {
             progress.snapTo(0f)
             return@LaunchedEffect
         }
@@ -297,45 +373,92 @@ private fun ChatHeroMark(icon: ImageVector?, morph: LogoMorph, visible: Boolean)
             delay(LOGO_LOOP_MS)
         }
     }
+
     val shape = MaterialShapes.Cookie9Sided.toShape()
-    Box(
-        Modifier
-            .size(80.dp)
-            .graphicsLayer {
-                rotationZ = spin + turn.value
-                scaleX = grow
-                scaleY = grow
-                this.alpha = alpha.coerceIn(0f, 1f)
+    val heroSize = if (useMascot) 92.dp else 80.dp
+    val density = LocalDensity.current
+    val floatOffsetPx = with(density) { floatOffsetDp.dp.toPx() }
+    val burstColors = pack.gradient?.colors?.takeIf { it.isNotEmpty() } ?: listOf(scheme.primary, scheme.tertiary)
+
+    Box(contentAlignment = Alignment.Center) {
+        if (tapBurst.value in 0.01f..0.99f) {
+            androidx.compose.foundation.Canvas(Modifier.size(heroSize + 44.dp)) {
+                val p = tapBurst.value
+                val cx = size.width / 2f
+                val cy = size.height / 2f
+                val baseR = (heroSize.toPx() * 0.48f) + p * 22.dp.toPx()
+                val dotR = 3.5.dp.toPx() * (1f - p * 0.65f)
+                val alphaBurst = (1f - p).coerceIn(0f, 1f) * 0.85f
+                for (i in 0 until 8) {
+                    val angle = (i * 45.0 + p * 25.0) * Math.PI / 180.0
+                    val x = cx + (kotlin.math.cos(angle) * baseR).toFloat()
+                    val y = cy + (kotlin.math.sin(angle) * baseR).toFloat()
+                    drawCircle(
+                        color = burstColors[i % burstColors.size].copy(alpha = alphaBurst),
+                        radius = dotR,
+                        center = androidx.compose.ui.geometry.Offset(x, y),
+                    )
+                }
             }
-            .clip(shape)
-            .background(scheme.primaryContainer, shape)
-            .then(
-                if (showLogo) Modifier.clickable(
-                    interactionSource = null,
-                    indication = ripple(),
-                    role = Role.Button,
-                    onClickLabel = stringResource(R.string.chat_logo_replay),
-                ) {
-                    haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                    // Nine-sided cookie: any multiple of 40 degrees lands back on the same outline.
-                    scope.launch { turn.animateTo(turn.targetValue + 120f, expressiveDefaultSpatialSpec()) }
-                    plays++
-                } else Modifier
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Crossfade(targetState = icon, animationSpec = expressiveEffectsSpec(), label = "heroIcon") { current ->
-            // Counter-rotate so the glyph stays upright while the cookie turns.
-            val upright = Modifier.graphicsLayer { rotationZ = -(spin + turn.value) }
-            if (current == null) {
-                HarnessLogoMorph(
-                    morph = morph,
-                    color = scheme.onPrimaryContainer,
-                    progress = { progress.value },
-                    modifier = Modifier.size(40.dp).then(upright),
+        }
+        Box(
+            Modifier
+                .size(heroSize)
+                .graphicsLayer {
+                    translationY = floatOffsetPx
+                    rotationZ = spin + turn.value
+                    scaleX = grow
+                    scaleY = grow
+                    this.alpha = alpha.coerceIn(0f, 1f)
+                }
+                .clip(shape)
+                .background(scheme.primaryContainer, shape)
+                .then(
+                    if (sparkleLevel != SparkleLevel.OFF && pack.sparkle != null) {
+                        Modifier.themedSparkleBorder(
+                            shape = shape,
+                            active = useMascot,
+                            width = 2.dp,
+                            alwaysShowGradient = true,
+                        )
+                    } else Modifier,
                 )
-            } else {
-                Icon(current, null, Modifier.size(36.dp).then(upright), tint = scheme.onPrimaryContainer)
+                .then(
+                    if (showLogo) Modifier.clickable(
+                        interactionSource = null,
+                        indication = ripple(),
+                        role = Role.Button,
+                        onClickLabel = stringResource(R.string.chat_logo_replay),
+                    ) {
+                        haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                        scope.launch { turn.animateTo(turn.targetValue + 120f, expressiveDefaultSpatialSpec()) }
+                        scope.launch {
+                            tapBurst.snapTo(0f)
+                            tapBurst.animateTo(1f, tween(520, easing = FastOutSlowInEasing))
+                        }
+                        plays++
+                    } else Modifier
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Crossfade(targetState = icon, animationSpec = expressiveEffectsSpec(), label = "heroIcon") { current ->
+                // Counter-rotate so the glyph/mascot stays upright while the cookie turns.
+                val upright = Modifier.graphicsLayer { rotationZ = -(spin + turn.value) }
+                when {
+                    current != null -> Icon(current, null, Modifier.size(36.dp).then(upright), tint = scheme.onPrimaryContainer)
+                    useMascot -> Image(
+                        painter = painterResource(R.drawable.img_nexo_logo),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize().then(upright),
+                    )
+                    else -> HarnessLogoMorph(
+                        morph = morph,
+                        color = scheme.onPrimaryContainer,
+                        progress = { progress.value },
+                        modifier = Modifier.size(40.dp).then(upright),
+                    )
+                }
             }
         }
     }
@@ -356,10 +479,17 @@ private fun starterAccent(index: Int): StarterAccent {
         2 -> MaterialShapes.Clover4Leaf
         else -> MaterialShapes.Cookie6Sided
     }.toShape()
+    val base = scheme.surfaceContainerLowest
+    val cardTint = when (index % 4) {
+        0 -> lerp(base, scheme.primaryContainer, 0.52f)
+        1 -> lerp(base, scheme.tertiaryContainer, 0.52f)
+        2 -> lerp(base, scheme.secondaryContainer, 0.52f)
+        else -> lerp(base, scheme.primaryContainer, 0.36f)
+    }
     return when (index % 3) {
-        0 -> StarterAccent(scheme.primaryContainer, scheme.onPrimaryContainer, shape)
-        1 -> StarterAccent(scheme.tertiaryContainer, scheme.onTertiaryContainer, shape)
-        else -> StarterAccent(scheme.secondaryContainer, scheme.onSecondaryContainer, shape)
+        0 -> StarterAccent(scheme.primaryContainer, scheme.onPrimaryContainer, cardTint, shape)
+        1 -> StarterAccent(scheme.tertiaryContainer, scheme.onTertiaryContainer, cardTint, shape)
+        else -> StarterAccent(scheme.secondaryContainer, scheme.onSecondaryContainer, cardTint, shape)
     }
 }
 
@@ -396,7 +526,7 @@ private fun StarterCard(starter: ChatStarter, accent: StarterAccent, modifier: M
         modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .clip(shape)
-            .harnessGlass(scheme.surfaceContainerHigh, shape)
+            .harnessGlass(accent.cardContainer, shape)
             .then(
                 if (sparkleEnabled) Modifier.themedSparkleBorder(
                     shape = shape,
@@ -423,7 +553,6 @@ private fun StarterCard(starter: ChatStarter, accent: StarterAccent, modifier: M
 /** Keyboard is up: one row of compact chips so the headline keeps its room. */
 @Composable
 private fun StarterChips(starters: List<ChatStarter>, onTap: (ChatStarter) -> Unit) {
-    val scheme = MaterialTheme.colorScheme
     val haptic = LocalHapticFeedback.current
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -435,7 +564,7 @@ private fun StarterChips(starters: List<ChatStarter>, onTap: (ChatStarter) -> Un
             Row(
                 Modifier
                     .clip(shape)
-                    .harnessGlass(scheme.surfaceContainerHigh, shape)
+                    .harnessGlass(accent.cardContainer, shape)
                     .clickable(role = Role.Button) {
                         haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                         onTap(starter)
